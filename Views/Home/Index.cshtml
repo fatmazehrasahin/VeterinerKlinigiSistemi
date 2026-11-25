@@ -1,8 +1,74 @@
 ﻿@{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "Ana Sayfa";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="p-5 mb-4 bg-white rounded-4 shadow-sm border-0">
+    <div class="row align-items-center">
+        <div class="col-lg-7">
+            <span class="badge bg-success bg-opacity-10 text-success px-3 py-2 rounded-pill mb-3 fw-semibold">
+                <i class="bi bi-shield-check me-1"></i> 2 Şubeli Modern Veteriner Sağlık Portalı
+            </span>
+            <h1 class="display-5 fw-bold text-dark mb-3">
+                Minik Dostlarınız İçin <span class="text-success">Güvenilir</span> ve Hızlı Sağlık Takibi
+            </h1>
+            <p class="lead text-muted mb-4">
+                Serdivan ve Gebze şubelerimizde uzman veteriner hekimlerimizle online randevu alın,
+                evcil hayvanlarınızın aşı takvimini ve muayene geçmişini tek yerden yönetin.
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <a asp-controller="Musteri" asp-action="RandevuAl" class="btn btn-success btn-lg rounded-3 px-4">
+                        <i class="bi bi-calendar-plus me-2"></i>Hemen Randevu Al
+                    </a>
+                }
+                else
+                {
+                    <a asp-controller="Account" asp-action="Register" class="btn btn-success btn-lg rounded-3 px-4">
+                        <i class="bi bi-person-plus me-2"></i>Ücretsiz Kayıt Ol
+                    </a>
+                    <a asp-controller="Account" asp-action="Login" class="btn btn-outline-secondary btn-lg rounded-3 px-4">
+                        <i class="bi bi-box-arrow-in-right me-2"></i>Giriş Yap
+                    </a>
+                }
+            </div>
+        </div>
+        <div class="col-lg-5 text-center mt-4 mt-lg-0">
+            <div class="bg-success bg-opacity-10 rounded-4 p-5">
+                <i class="bi bi-hospital text-success" style="font-size: 6rem;"></i>
+                <h5 class="fw-bold mt-3 text-dark">7/24 Dijital Aşı Karnesi</h5>
+                <p class="text-muted small mb-0">Kedi, köpek, kuş ve tüm egzotik dostlarınız için eksiksiz kayıt.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-4">
+        <div class="card h-100 border-0 shadow-sm rounded-4 p-3">
+            <div class="card-body">
+                <div class="text-success fs-2 mb-2"><i class="bi bi-geo-alt-fill"></i></div>
+                <h5 class="fw-bold">Çoklu Şube Desteği</h5>
+                <p class="text-muted small mb-0">Serdivan Ana Şube ve Gebze Şubemizdeki uygun hekimleri anında görüntüleyin.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100 border-0 shadow-sm rounded-4 p-3">
+            <div class="card-body">
+                <div class="text-primary fs-2 mb-2"><i class="bi bi-calendar2-check-fill"></i></div>
+                <h5 class="fw-bold">Akıllı Randevu Sistemi</h5>
+                <p class="text-muted small mb-0">Hizmet türüne ve hekim mesai saatlerine göre çakışmasız randevu planlayın.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100 border-0 shadow-sm rounded-4 p-3">
+            <div class="card-body">
+                <div class="text-warning fs-2 mb-2"><i class="bi bi-eyedropper"></i></div>
+                <h5 class="fw-bold">Aşı ve Muayene Geçmişi</h5>
+                <p class="text-muted small mb-0">Yapılan tüm aşıları, sonraki doz tarihlerini ve hekim notlarını dijital ortamda saklayın.</p>
+            </div>
+        </div>
+    </div>
 </div>
