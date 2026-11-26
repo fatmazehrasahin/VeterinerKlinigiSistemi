@@ -1,0 +1,53 @@
+﻿@model VeterinerKlinigiSistemi.Models.Klinik
+@{
+    ViewData["Title"] = "Yeni Klinik Ekle";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-header bg-success text-white rounded-top-4 py-3 px-4">
+                <h5 class="mb-0 fw-bold"><i class="bi bi-plus-circle me-2"></i>Yeni Klinik Şubesi Ekle</h5>
+            </div>
+            <div class="card-body p-4">
+                <form asp-action="KlinikEkle" method="post">
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Ad" class="form-label fw-semibold"></label>
+                        <input asp-for="Ad" class="form-control rounded-3" placeholder="Örn: Merkez Veteriner Kliniği - İzmit Şubesi" />
+                        <span asp-validation-for="Ad" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Adres" class="form-label fw-semibold"></label>
+                        <textarea asp-for="Adres" class="form-control rounded-3" rows="2" placeholder="Açık adres bilgisi"></textarea>
+                        <span asp-validation-for="Adres" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Telefon" class="form-label fw-semibold"></label>
+                            <input asp-for="Telefon" class="form-control rounded-3" placeholder="0262 000 00 00" />
+                            <span asp-validation-for="Telefon" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="CalismaSaatleri" class="form-label fw-semibold"></label>
+                            <input asp-for="CalismaSaatleri" class="form-control rounded-3" placeholder="09:00 - 19:00" />
+                            <span asp-validation-for="CalismaSaatleri" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2 mt-3">
+                        <a asp-action="Klinikler" class="btn btn-outline-secondary rounded-3">İptal</a>
+                        <button type="submit" class="btn btn-success rounded-3 px-4">Kaydet</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

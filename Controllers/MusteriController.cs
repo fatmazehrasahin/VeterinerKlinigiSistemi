@@ -1,0 +1,387 @@
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
+using System.Globalization;
+using VeterinerKlinigiSistemi.Data;
+using VeterinerKlinigiSistemi.Models;
+
+namespace VeterinerKlinigiSistemi.Controllers
+{
+    [Authorize]
+    public class MusteriController : Controller
+    {
+        private readonly ApplicationDbContext _context;
+        private readonly UserManager<ApplicationUser> _userManager;
+        private readonly IWebHostEnvironment _env;
+
+        public MusteriController(
+            ApplicationDbContext context,
+            UserManager<ApplicationUser> userManager,
+            IWebHostEnvironment env)
+        {
+            _context = context;
+            _userManager = userManager;
+            _env = env;
+        }
+
+        private List<string> HayvanTurleriGetir() => new List<string>
+        {
+            "Kedi",
+            "Köpek",
+            "Kuş",
+            "Tavşan",
+            "Hamster / Kemirgen",
+            "Kaplumbağa / Sürüngen",
+            "Diğer"
+        };
+
+        // ==================== 1. EVCİL HAYVANLARIM (CRUD + AŞI & MUAYENE GEÇMİŞİ) ====================
+        public async Task<IActionResult> Hayvanlarim()
+        {
+            var userId = _userManager.GetUserId(User);
+            var hayvanlar = await _context.EvcilHayvanlar
+                .Where(h => h.SahipId == userId)
+                .Include(h => h.AsiKayitlari)
+                .Include(h => h.Randevular)
+                .ToListAsync();
+
+            return View(hayvanlar);
+        }
+
+        public IActionResult HayvanEkle()
+        {
+            ViewBag.Turler = new SelectList(HayvanTurleriGetir());
+            return View(new EvcilHayvan());
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> HayvanEkle(EvcilHayvan hayvan, IFormFile? fotografDosyasi)
+        {
+            var userId = _userManager.GetUserId(User);
+            if (string.IsNullOrEmpty(userId)) return Challenge();
+
+            hayvan.SahipId = userId;
+            ModelState.Remove(nameof(hayvan.SahipId));
+
+            if (ModelState.IsValid)
+            {
+                if (fotografDosyasi != null && fotografDosyasi.Length > 0)
+                {
+                    hayvan.FotografUrl = await FotografKaydetAsync(fotografDosyasi);
+                }
+
+                _context.EvcilHayvanlar.Add(hayvan);
+                await _context.SaveChangesAsync();
+                TempData["Basari"] = $"{hayvan.Ad} başarıyla eklendi.";
+                return RedirectToAction(nameof(Hayvanlarim));
+            }
+
+            ViewBag.Turler = new SelectList(HayvanTurleriGetir(), hayvan.Tur);
+            return View(hayvan);
+        }
+
+        public async Task<IActionResult> HayvanDuzenle(int id)
+        {
+            var userId = _userManager.GetUserId(User);
+            var hayvan = await _context.EvcilHayvanlar
+                .FirstOrDefaultAsync(h => h.Id == id && h.SahipId == userId);
+            if (hayvan == null) return NotFound();
+
+            ViewBag.Turler = new SelectList(HayvanTurleriGetir(), hayvan.Tur);
+            return View(hayvan);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> HayvanDuzenle(int id, EvcilHayvan formModel, IFormFile? fotografDosyasi)
+        {
+            if (id != formModel.Id) return NotFound();
+
+            var userId = _userManager.GetUserId(User);
+            var hayvan = await _context.EvcilHayvanlar
+                .FirstOrDefaultAsync(h => h.Id == id && h.SahipId == userId);
+            if (hayvan == null) return NotFound();
+
+            ModelState.Remove(nameof(formModel.SahipId));
+
+            if (ModelState.IsValid)
+            {
+                hayvan.Ad = formModel.Ad;
+                hayvan.Tur = formModel.Tur;
+                hayvan.Irk = formModel.Irk;
+                hayvan.Cinsiyet = formModel.Cinsiyet;
+                hayvan.DogumTarihi = formModel.DogumTarihi;
+                hayvan.Kilo = formModel.Kilo;
+
+                if (fotografDosyasi != null && fotografDosyasi.Length > 0)
+                {
+                    hayvan.FotografUrl = await FotografKaydetAsync(fotografDosyasi);
+                }
+
+                await _context.SaveChangesAsync();
+                TempData["Basari"] = $"{hayvan.Ad} bilgileri güncellendi.";
+                return RedirectToAction(nameof(Hayvanlarim));
+            }
+
+            ViewBag.Turler = new SelectList(HayvanTurleriGetir(), formModel.Tur);
+            return View(formModel);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> HayvanSil(int id)
+        {
+            var userId = _userManager.GetUserId(User);
+            var hayvan = await _context.EvcilHayvanlar
+                .Include(h => h.Randevular)
+                .FirstOrDefaultAsync(h => h.Id == id && h.SahipId == userId);
+
+            if (hayvan != null)
+            {
+                if (hayvan.Randevular.Any())
+                {
+                    TempData["Hata"] = "Randevu geçmişi bulunan evcil hayvan kaydı silinemez.";
+                    return RedirectToAction(nameof(Hayvanlarim));
+                }
+
+                _context.EvcilHayvanlar.Remove(hayvan);
+                await _context.SaveChangesAsync();
+                TempData["Basari"] = "Evcil hayvan kaydı silindi.";
+            }
+            return RedirectToAction(nameof(Hayvanlarim));
+        }
+
+        // Evcil Hayvan Detay: Dijital Aşı Karnesi + Muayene Geçmişi
+        public async Task<IActionResult> HayvanDetay(int id)
+        {
+            var userId = _userManager.GetUserId(User);
+            var hayvan = await _context.EvcilHayvanlar
+                .Include(h => h.AsiKayitlari)
+                    .ThenInclude(a => a.UygulayanVeteriner)
+                .Include(h => h.Randevular)
+                    .ThenInclude(r => r.Hizmet)
+                .Include(h => h.Randevular)
+                    .ThenInclude(r => r.Veteriner)
+                .FirstOrDefaultAsync(h => h.Id == id && h.SahipId == userId);
+
+            if (hayvan == null) return NotFound();
+            return View(hayvan);
+        }
+
+        private async Task<string> FotografKaydetAsync(IFormFile dosya)
+        {
+            var klasor = Path.Combine(_env.WebRootPath, "uploads", "pets");
+            Directory.CreateDirectory(klasor);
+
+            var uzanti = Path.GetExtension(dosya.FileName);
+            var dosyaAdi = $"{Guid.NewGuid()}{uzanti}";
+            var tamYol = Path.Combine(klasor, dosyaAdi);
+
+            using (var stream = new FileStream(tamYol, FileMode.Create))
+            {
+                await dosya.CopyToAsync(stream);
+            }
+
+            return $"/uploads/pets/{dosyaAdi}";
+        }
+
+        // ==================== 2. RANDEVU YÖNETİMİ & ÇAKIŞMA KONTROLÜ ====================
+        public async Task<IActionResult> Randevularim()
+        {
+            var userId = _userManager.GetUserId(User);
+            var randevular = await _context.Randevular
+                .Where(r => r.MusteriId == userId)
+                .Include(r => r.EvcilHayvan)
+                .Include(r => r.Veteriner)
+                    .ThenInclude(v => v!.Klinik)
+                .Include(r => r.Hizmet)
+                .OrderByDescending(r => r.RandevuTarihi)
+                .ToListAsync();
+
+            return View(randevular);
+        }
+
+        public async Task<IActionResult> RandevuAl()
+        {
+            var userId = _userManager.GetUserId(User);
+            var hayvanlar = await _context.EvcilHayvanlar
+                .Where(h => h.SahipId == userId)
+                .ToListAsync();
+
+            if (!hayvanlar.Any())
+            {
+                TempData["Hata"] = "Randevu alabilmek için önce en az bir evcil hayvan eklemelisiniz.";
+                return RedirectToAction(nameof(HayvanEkle));
+            }
+
+            await RandevuFormVerileriniDoldurAsync(userId!);
+            return View(new Randevu
+            {
+                RandevuTarihi = DateTime.Today.AddDays(1).AddHours(10)
+            });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RandevuAl(Randevu randevu)
+        {
+            var userId = _userManager.GetUserId(User);
+            if (string.IsNullOrEmpty(userId)) return Challenge();
+
+            randevu.MusteriId = userId;
+            randevu.Durum = RandevuDurumu.Beklemede;
+            ModelState.Remove(nameof(randevu.MusteriId));
+
+            // 1. Geçmiş tarih kontrolü
+            if (randevu.RandevuTarihi <= DateTime.Now)
+            {
+                ModelState.AddModelError(nameof(randevu.RandevuTarihi), "Geçmiş bir tarih veya saat için randevu alınamaz.");
+            }
+
+            var veteriner = await _context.Veterinerler
+                .Include(v => v.Hizmetler)
+                .FirstOrDefaultAsync(v => v.Id == randevu.VeterinerId);
+
+            var hizmet = await _context.Hizmetler
+                .FirstOrDefaultAsync(h => h.Id == randevu.HizmetId);
+
+            if (veteriner != null && hizmet != null)
+            {
+                // 2. Hekimin seçilen hizmeti verip vermediği kontrolü
+                if (!veteriner.Hizmetler.Any(h => h.Id == hizmet.Id))
+                {
+                    ModelState.AddModelError(nameof(randevu.HizmetId), "Seçilen veteriner hekim bu hizmeti vermemektedir.");
+                }
+
+                // 3. Hekimin çalışma günü kontrolü
+                var turkceKultur = new CultureInfo("tr-TR");
+                var secilenGunAdi = randevu.RandevuTarihi.ToString("dddd", turkceKultur);
+                if (!veteriner.CalismaGunleri.Contains(secilenGunAdi, StringComparison.OrdinalIgnoreCase))
+                {
+                    ModelState.AddModelError(nameof(randevu.RandevuTarihi),
+                        $"{veteriner.AdSoyad} {secilenGunAdi} günleri çalışmamaktadır. (Çalışma günleri: {veteriner.CalismaGunleri})");
+                }
+
+                // 4. Hekimin mesai saatleri kontrolü (Hizmet süresi dahil)
+                var baslangicSaati = randevu.RandevuTarihi.TimeOfDay;
+                var bitisSaati = baslangicSaati.Add(TimeSpan.FromMinutes(hizmet.SureDakika));
+
+                if (baslangicSaati < veteriner.MesaiBaslangic || bitisSaati > veteriner.MesaiBitis)
+                {
+                    ModelState.AddModelError(nameof(randevu.RandevuTarihi),
+                        $"Randevu saati hekimin mesai saatleri ({veteriner.MesaiBaslangic:hh\\:mm} - {veteriner.MesaiBitis:hh\\:mm}) içinde tamamlanmalıdır.");
+                }
+
+                // 5. Randevu çakışma kontrolü (Aynı hekim için iptal edilmemiş randevularla süre bazlı kesişim kontrolü)
+                var yeniBaslangic = randevu.RandevuTarihi;
+                var yeniBitis = yeniBaslangic.AddMinutes(hizmet.SureDakika);
+
+                var ayniGunRandevular = await _context.Randevular
+                    .Include(r => r.Hizmet)
+                    .Where(r => r.VeterinerId == veteriner.Id
+                                && r.Durum != RandevuDurumu.IptalEdildi
+                                && r.RandevuTarihi.Date == yeniBaslangic.Date)
+                    .ToListAsync();
+
+                bool cakismaVar = ayniGunRandevular.Any(mevcut =>
+                {
+                    var mevcutBaslangic = mevcut.RandevuTarihi;
+                    var mevcutSure = mevcut.Hizmet?.SureDakika ?? 30;
+                    var mevcutBitis = mevcutBaslangic.AddMinutes(mevcutSure);
+                    return yeniBaslangic < mevcutBitis && yeniBitis > mevcutBaslangic;
+                });
+
+                if (cakismaVar)
+                {
+                    ModelState.AddModelError(nameof(randevu.RandevuTarihi),
+                        "Seçtiğiniz tarih ve saatte bu hekimin başka bir randevusu bulunmaktadır. Lütfen farklı bir saat seçiniz.");
+                }
+            }
+
+            if (ModelState.IsValid)
+            {
+                _context.Randevular.Add(randevu);
+                await _context.SaveChangesAsync();
+                TempData["Basari"] = "Randevu talebiniz oluşturuldu. Klinik onayı bekleniyor.";
+                return RedirectToAction(nameof(Randevularim));
+            }
+
+            await RandevuFormVerileriniDoldurAsync(userId);
+            return View(randevu);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RandevuIptal(int id)
+        {
+            var userId = _userManager.GetUserId(User);
+            var randevu = await _context.Randevular
+                .FirstOrDefaultAsync(r => r.Id == id && r.MusteriId == userId);
+
+            if (randevu != null && (randevu.Durum == RandevuDurumu.Beklemede || randevu.Durum == RandevuDurumu.Onaylandi))
+            {
+                randevu.Durum = RandevuDurumu.IptalEdildi;
+                await _context.SaveChangesAsync();
+                TempData["Basari"] = "Randevunuz iptal edildi.";
+            }
+            return RedirectToAction(nameof(Randevularim));
+        }
+
+        // AJAX: Seçilen şubeye göre hekimleri getir
+        [HttpGet]
+        public async Task<IActionResult> SubeHekimleriGetir(int klinikId)
+        {
+            var hekimler = await _context.Veterinerler
+                .Where(v => v.KlinikId == klinikId)
+                .Select(v => new
+                {
+                    id = v.Id,
+                    adSoyad = v.AdSoyad,
+                    uzmanlik = v.UzmanlikAlani,
+                    calismaGunleri = v.CalismaGunleri,
+                    mesai = $"{v.MesaiBaslangic:hh\\:mm} - {v.MesaiBitis:hh\\:mm}"
+                })
+                .ToListAsync();
+
+            return Json(hekimler);
+        }
+
+        // AJAX: Seçilen hekime göre verebildiği hizmetleri getir
+        [HttpGet]
+        public async Task<IActionResult> HekimHizmetleriGetir(int veterinerId)
+        {
+            var veteriner = await _context.Veterinerler
+                .Include(v => v.Hizmetler)
+                .FirstOrDefaultAsync(v => v.Id == veterinerId);
+
+            if (veteriner == null) return Json(new List<object>());
+
+            var hizmetler = veteriner.Hizmetler.Select(h => new
+            {
+                id = h.Id,
+                ad = h.Ad,
+                sure = h.SureDakika,
+                ucret = h.Ucret
+            });
+
+            return Json(hizmetler);
+        }
+
+        private async Task RandevuFormVerileriniDoldurAsync(string userId)
+        {
+            ViewBag.Hayvanlar = new SelectList(
+                await _context.EvcilHayvanlar.Where(h => h.SahipId == userId).ToListAsync(),
+                "Id", "Ad");
+
+            ViewBag.Klinikler = new SelectList(
+                await _context.Klinikler.ToListAsync(),
+                "Id", "Ad");
+
+            ViewBag.Veterinerler = await _context.Veterinerler.Include(v => v.Klinik).ToListAsync();
+            ViewBag.Hizmetler = await _context.Hizmetler.ToListAsync();
+        }
+    }
+}

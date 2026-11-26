@@ -1,0 +1,104 @@
+﻿@model IEnumerable<VeterinerKlinigiSistemi.Models.Randevu>
+@using VeterinerKlinigiSistemi.Models
+@{
+    ViewData["Title"] = "Tüm Randevular";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold text-warning text-dark mb-1"><i class="bi bi-calendar2-check me-2"></i>Tüm Randevular</h2>
+        <p class="text-muted mb-0">Sistemdeki tüm randevu taleplerini görüntüleyin, onaylayın veya iptal edin.</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary rounded-3">
+        <i class="bi bi-arrow-left me-1"></i>Panele Dön
+    </a>
+</div>
+
+@if (TempData["Basari"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show rounded-3">
+        <i class="bi bi-check-circle me-2"></i>@TempData["Basari"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="card border-0 shadow-sm rounded-4">
+    <div class="card-body p-4">
+        @if (!Model.Any())
+        {
+            <p class="text-muted text-center my-4">Henüz kayıtlı randevu bulunmamaktadır.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Tarih / Saat</th>
+                            <th>Şube & Hekim</th>
+                            <th>Hasta Sahibi</th>
+                            <th>Evcil Hayvan</th>
+                            <th>Hizmet (Süre / Ücret)</th>
+                            <th>Durum</th>
+                            <th class="text-end">Durum İşlemi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in Model)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@r.RandevuTarihi.ToString("dd.MM.yyyy HH:mm")</td>
+                                <td>
+                                    <div>@r.Veteriner?.AdSoyad</div>
+                                    <small class="text-muted">@r.Veteriner?.Klinik?.Ad</small>
+                                </td>
+                                <td>@r.Musteri?.AdSoyad</td>
+                                <td>@r.EvcilHayvan?.Ad <span class="text-muted small">(@r.EvcilHayvan?.Tur)</span></td>
+                                <td>
+                                    <div>@r.Hizmet?.Ad</div>
+                                    <small class="text-muted">@r.Hizmet?.SureDakika dk · @r.Hizmet?.Ucret.ToString("N0") ₺</small>
+                                </td>
+                                <td>
+                                    @switch (r.Durum)
+                                    {
+                                        case RandevuDurumu.Beklemede:
+                                            <span class="badge bg-warning text-dark">Beklemede</span>
+                                            break;
+                                        case RandevuDurumu.Onaylandi:
+                                            <span class="badge bg-primary">Onaylandı</span>
+                                            break;
+                                        case RandevuDurumu.Tamamlandi:
+                                            <span class="badge bg-success">Tamamlandı</span>
+                                            break;
+                                        case RandevuDurumu.IptalEdildi:
+                                            <span class="badge bg-danger">İptal Edildi</span>
+                                            break;
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    @if (r.Durum == RandevuDurumu.Beklemede)
+                                    {
+                                        <form asp-action="RandevuDurumGuncelle" method="post" class="d-inline">
+                                            <input type="hidden" name="id" value="@r.Id" />
+                                            <input type="hidden" name="yeniDurum" value="@RandevuDurumu.Onaylandi" />
+                                            <button type="submit" class="btn btn-sm btn-success rounded-3">Onayla</button>
+                                        </form>
+                                        <form asp-action="RandevuDurumGuncelle" method="post" class="d-inline">
+                                            <input type="hidden" name="id" value="@r.Id" />
+                                            <input type="hidden" name="yeniDurum" value="@RandevuDurumu.IptalEdildi" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger rounded-3">İptal</button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small">-</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

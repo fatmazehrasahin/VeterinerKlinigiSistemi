@@ -1,0 +1,86 @@
+﻿@model VeterinerKlinigiSistemi.Models.EvcilHayvan
+@{
+    ViewData["Title"] = "Evcil Hayvan Ekle";
+}
+
+@if (TempData["Hata"] != null)
+{
+    <div class="alert alert-warning rounded-3">
+        <i class="bi bi-info-circle me-2"></i>@TempData["Hata"]
+    </div>
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-header bg-success text-white rounded-top-4 py-3 px-4">
+                <h5 class="mb-0 fw-bold"><i class="bi bi-plus-circle me-2"></i>Yeni Evcil Hayvan Ekle</h5>
+            </div>
+            <div class="card-body p-4">
+                <form asp-action="HayvanEkle" method="post" enctype="multipart/form-data">
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Ad" class="form-label fw-semibold"></label>
+                            <input asp-for="Ad" class="form-control rounded-3" placeholder="Örn: Bulut" />
+                            <span asp-validation-for="Ad" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Tur" class="form-label fw-semibold"></label>
+                            <select asp-for="Tur" asp-items="ViewBag.Turler" class="form-select rounded-3">
+                                <option value="">-- Tür Seçiniz --</option>
+                            </select>
+                            <span asp-validation-for="Tur" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Irk" class="form-label fw-semibold"></label>
+                            <input asp-for="Irk" class="form-control rounded-3" placeholder="Örn: Tekir, Golden Retriever" />
+                            <span asp-validation-for="Irk" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Cinsiyet" class="form-label fw-semibold"></label>
+                            <select asp-for="Cinsiyet" class="form-select rounded-3">
+                                <option value="">-- Seçiniz --</option>
+                                <option value="Dişi">Dişi</option>
+                                <option value="Erkek">Erkek</option>
+                            </select>
+                            <span asp-validation-for="Cinsiyet" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="DogumTarihi" class="form-label fw-semibold"></label>
+                            <input asp-for="DogumTarihi" type="date" class="form-control rounded-3" />
+                            <span asp-validation-for="DogumTarihi" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Kilo" class="form-label fw-semibold"></label>
+                            <input asp-for="Kilo" type="number" step="0.01" class="form-control rounded-3" placeholder="Örn: 4.5" />
+                            <span asp-validation-for="Kilo" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Fotoğraf (İsteğe Bağlı)</label>
+                        <input type="file" name="fotografDosyasi" accept="image/*" class="form-control rounded-3" />
+                        <small class="text-muted">JPG, PNG veya WEBP formatında fotoğraf yükleyebilirsiniz.</small>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2 mt-3">
+                        <a asp-action="Hayvanlarim" class="btn btn-outline-secondary rounded-3">İptal</a>
+                        <button type="submit" class="btn btn-success rounded-3 px-4">Kaydet</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

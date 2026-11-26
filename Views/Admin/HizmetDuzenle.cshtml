@@ -1,0 +1,54 @@
+﻿@model VeterinerKlinigiSistemi.Models.Hizmet
+@{
+    ViewData["Title"] = "Hizmet Düzenle";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-header bg-primary text-white rounded-top-4 py-3 px-4">
+                <h5 class="mb-0 fw-bold"><i class="bi bi-pencil-square me-2"></i>Hizmet Bilgilerini Düzenle</h5>
+            </div>
+            <div class="card-body p-4">
+                <form asp-action="HizmetDuzenle" method="post">
+                    <input type="hidden" asp-for="Id" />
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Ad" class="form-label fw-semibold"></label>
+                        <input asp-for="Ad" class="form-control rounded-3" />
+                        <span asp-validation-for="Ad" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Aciklama" class="form-label fw-semibold"></label>
+                        <textarea asp-for="Aciklama" class="form-control rounded-3" rows="2"></textarea>
+                        <span asp-validation-for="Aciklama" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="SureDakika" class="form-label fw-semibold"></label>
+                            <input asp-for="SureDakika" type="number" class="form-control rounded-3" />
+                            <span asp-validation-for="SureDakika" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Ucret" class="form-label fw-semibold"></label>
+                            <input asp-for="Ucret" type="number" step="0.01" class="form-control rounded-3" />
+                            <span asp-validation-for="Ucret" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2 mt-3">
+                        <a asp-action="Hizmetler" class="btn btn-outline-secondary rounded-3">İptal</a>
+                        <button type="submit" class="btn btn-primary rounded-3 px-4">Güncelle</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

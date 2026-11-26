@@ -1,0 +1,134 @@
+﻿@model IEnumerable<VeterinerKlinigiSistemi.Models.Randevu>
+@{
+    ViewData["Title"] = "Yönetim Paneli";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold text-success mb-1"><i class="bi bi-speedometer2 me-2"></i>Yönetim Paneli</h2>
+        <p class="text-muted mb-0">Klinik şubelerini, hizmetleri, veteriner hekimleri ve randevuları tek ekrandan yönetin.</p>
+    </div>
+</div>
+
+<!-- Hızlı Yönetim Kartları -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm h-100 rounded-4">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="text-muted small fw-semibold">KLİNİK ŞUBELERİ</span>
+                    <i class="bi bi-hospital text-success fs-4"></i>
+                </div>
+                <h3 class="fw-bold mb-3">@ViewBag.KlinikSayisi</h3>
+                <a asp-action="Klinikler" class="btn btn-outline-success btn-sm w-100 rounded-3">
+                    Klinikleri Yönet <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm h-100 rounded-4">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="text-muted small fw-semibold">HİZMETLER & ÜCRETLER</span>
+                    <i class="bi bi-bandaid text-primary fs-4"></i>
+                </div>
+                <h3 class="fw-bold mb-3">@ViewBag.HizmetSayisi</h3>
+                <a asp-action="Hizmetler" class="btn btn-outline-primary btn-sm w-100 rounded-3">
+                    Hizmetleri Yönet <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm h-100 rounded-4">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="text-muted small fw-semibold">VETERİNER HEKİMLER</span>
+                    <i class="bi bi-person-badge text-info fs-4"></i>
+                </div>
+                <h3 class="fw-bold mb-3">@ViewBag.VeterinerSayisi</h3>
+                <a asp-action="Veterinerler" class="btn btn-outline-info btn-sm w-100 rounded-3">
+                    Hekimleri Yönet <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm h-100 rounded-4">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="text-muted small fw-semibold">RANDEVULAR (@ViewBag.BekleyenRandevuSayisi Bekleyen)</span>
+                    <i class="bi bi-calendar2-check text-warning fs-4"></i>
+                </div>
+                <h3 class="fw-bold mb-3">@ViewBag.RandevuSayisi</h3>
+                <a asp-action="Randevular" class="btn btn-outline-warning text-dark btn-sm w-100 rounded-3">
+                    Randevuları Yönet <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Son Randevular Özeti -->
+<div class="card border-0 shadow-sm rounded-4">
+    <div class="card-header bg-white border-0 pt-4 px-4 d-flex justify-content-between align-items-center">
+        <h5 class="fw-bold mb-0"><i class="bi bi-clock-history me-2 text-success"></i>Son Randevu Talepleri</h5>
+        <a asp-action="Randevular" class="btn btn-sm btn-light">Tümünü Gör</a>
+    </div>
+    <div class="card-body p-4">
+        @if (!Model.Any())
+        {
+            <p class="text-muted text-center my-3">Henüz sistemde kayıtlı bir randevu bulunmuyor.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Tarih / Saat</th>
+                            <th>Hasta Sahibi</th>
+                            <th>Evcil Hayvan</th>
+                            <th>Hekim</th>
+                            <th>Hizmet</th>
+                            <th>Durum</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in Model)
+                        {
+                            <tr>
+                                <td>@r.RandevuTarihi.ToString("dd.MM.yyyy HH:mm")</td>
+                                <td>@r.Musteri?.AdSoyad</td>
+                                <td>@r.EvcilHayvan?.Ad (@r.EvcilHayvan?.Tur)</td>
+                                <td>@r.Veteriner?.AdSoyad</td>
+                                <td>@r.Hizmet?.Ad</td>
+                                <td>
+                                    @switch (r.Durum)
+                                    {
+                                        case VeterinerKlinigiSistemi.Models.RandevuDurumu.Beklemede:
+                                            <span class="badge bg-warning text-dark">Beklemede</span>
+                                            break;
+                                        case VeterinerKlinigiSistemi.Models.RandevuDurumu.Onaylandi:
+                                            <span class="badge bg-primary">Onaylandı</span>
+                                            break;
+                                        case VeterinerKlinigiSistemi.Models.RandevuDurumu.Tamamlandi:
+                                            <span class="badge bg-success">Tamamlandı</span>
+                                            break;
+                                        case VeterinerKlinigiSistemi.Models.RandevuDurumu.IptalEdildi:
+                                            <span class="badge bg-danger">İptal Edildi</span>
+                                            break;
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

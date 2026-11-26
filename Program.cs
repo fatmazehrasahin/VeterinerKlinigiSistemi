@@ -15,21 +15,15 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 // Identity (Kullanıcı ve Rol Yönetimi)
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 {
-    // Güçlü Parola Kuralları
-    options.Password.RequireDigit = true;           // En az 1 rakam
-    options.Password.RequiredLength = 8;            // En az 8 karakter
-    options.Password.RequireNonAlphanumeric = true; // En az 1 özel karakter (!, @, # vb.)
-    options.Password.RequireUppercase = true;       // En az 1 büyük harf
-    options.Password.RequireLowercase = true;       // En az 1 küçük harf
-
-    // Kullanıcı ve Kilit Güvenliği (Brute-Force Koruması)
-    options.User.RequireUniqueEmail = true;
-    options.Lockout.MaxFailedAccessAttempts = 5;
-    options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+    options.Password.RequireDigit = false;
+    options.Password.RequiredLength = 3;
+    options.Password.RequireNonAlphanumeric = false;
+    options.Password.RequireUppercase = false;
+    options.Password.RequireLowercase = false;
 })
 .AddEntityFrameworkStores<ApplicationDbContext>()
-.AddErrorDescriber<TurkishIdentityErrorDescriber>()
-.AddDefaultTokenProviders();
+.AddDefaultTokenProviders()
+.AddErrorDescriber<TurkishIdentityErrorDescriber>();
 
 builder.Services.AddControllersWithViews();
 

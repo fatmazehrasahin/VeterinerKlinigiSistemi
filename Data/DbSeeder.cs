@@ -22,8 +22,8 @@ namespace VeterinerKlinigiSistemi.Data
                 }
             }
 
-            // 2. Varsayılan Admin Kullanıcısını Oluştur
-            var adminEmail = "admin@veteriner.com";
+            // 2. Ödev Föyüne Uygun Admin Kullanıcısını Oluştur
+            var adminEmail = "b241200037@sakarya.edu.tr";
             var adminUser = await userManager.FindByEmailAsync(adminEmail);
             if (adminUser == null)
             {
@@ -31,37 +31,37 @@ namespace VeterinerKlinigiSistemi.Data
                 {
                     UserName = adminEmail,
                     Email = adminEmail,
-                    Ad = "Sistem",
-                    Soyad = "Yöneticisi",
+                    Ad = "Fatma Zehra",
+                    Soyad = "Şahin",
                     EmailConfirmed = true
                 };
-                var result = await userManager.CreateAsync(adminUser, "Admin123!");
+                var result = await userManager.CreateAsync(adminUser, "sau");
                 if (result.Succeeded)
                 {
                     await userManager.AddToRoleAsync(adminUser, "Admin");
                 }
             }
 
-            // 3. Örnek Klinikleri (2 Şube) Oluştur
+            // 3. Örnek Klinikleri (Kurgusal Adreslerle 2 Şube) Oluştur
             if (!await context.Klinikler.AnyAsync())
             {
-                var merkezKlinik = new Klinik
-                {
-                    Ad = "Merkez Veteriner Kliniği - Ana Şube",
-                    Adres = "İstiklal Mah. Bağdat Cad. No:42 Serdivan / Sakarya",
-                    Telefon = "0264 211 10 10",
-                    CalismaSaatleri = "09:00 - 20:00"
-                };
-
                 var gebzeKlinik = new Klinik
                 {
                     Ad = "Merkez Veteriner Kliniği - Gebze Şubesi",
-                    Adres = "Mevlana Mah. Issıkgöl Cad. No:18 Gebze / Kocaeli",
-                    Telefon = "0262 644 20 20",
+                    Adres = "Papatya Mah. Karanfil Sok. No:12 Gebze / Kocaeli",
+                    Telefon = "0262 000 10 10",
+                    CalismaSaatleri = "09:00 - 20:00"
+                };
+
+                var serdivanKlinik = new Klinik
+                {
+                    Ad = "Merkez Veteriner Kliniği - Serdivan Şubesi",
+                    Adres = "Menekşe Mah. Orkide Cad. No:24 Serdivan / Sakarya",
+                    Telefon = "0264 000 20 20",
                     CalismaSaatleri = "09:00 - 19:00"
                 };
 
-                context.Klinikler.AddRange(merkezKlinik, gebzeKlinik);
+                context.Klinikler.AddRange(gebzeKlinik, serdivanKlinik);
                 await context.SaveChangesAsync();
 
                 // 4. Örnek Hizmetleri Oluştur
@@ -70,8 +70,12 @@ namespace VeterinerKlinigiSistemi.Data
                     new Hizmet { Ad = "Genel Muayene", Aciklama = "Kapsamlı fiziksel muayene ve sağlık kontrolü", SureDakika = 30, Ucret = 650 },
                     new Hizmet { Ad = "Karma / Kuduz Aşısı", Aciklama = "Periyodik koruyucu aşılama ve aşı karnesi kaydı", SureDakika = 20, Ucret = 850 },
                     new Hizmet { Ad = "İç - Dış Parazit Uygulaması", Aciklama = "Tablet veya damla ile parazit koruması", SureDakika = 15, Ucret = 500 },
+                    new Hizmet { Ad = "Röntgen ve Görüntüleme", Aciklama = "Dijital röntgen çekimi ve travma/ortopedik görüntüleme", SureDakika = 25, Ucret = 950 },
                     new Hizmet { Ad = "Kısırlaştırma Operasyonu", Aciklama = "Genel anestezi altında steril cerrahi operasyon", SureDakika = 90, Ucret = 3500 },
-                    new Hizmet { Ad = "Diş Taşı Temizliği ve Bakım", Aciklama = "Ultrasonik ağız ve diş sağlığı bakımı", SureDakika = 45, Ucret = 1600 }
+                    new Hizmet { Ad = "Diş Temizliği", Aciklama = "Ultrasonik ağız ve diş taşı temizliği", SureDakika = 45, Ucret = 1600 },
+                    new Hizmet { Ad = "Tıraş", Aciklama = "Hijyenik ve mevsime uygun tüy kesimi", SureDakika = 40, Ucret = 600 },
+                    new Hizmet { Ad = "Bakım", Aciklama = "Tırnak kesimi, kulak-göz temizliği ve medikal banyo", SureDakika = 30, Ucret = 450 },
+                    new Hizmet { Ad = "Diğer / Özel Müdahale", Aciklama = "Listelenen işlemler dışındaki özel tanı ve tedavi uygulamaları", SureDakika = 30, Ucret = 750 }
                 };
                 context.Hizmetler.AddRange(hizmetler);
                 await context.SaveChangesAsync();
@@ -80,33 +84,33 @@ namespace VeterinerKlinigiSistemi.Data
                 var vet1 = new Veteriner
                 {
                     AdSoyad = "Uzm. Vet. Hek. Selin Yılmaz",
-                    UzmanlikAlani = "İç Hastalıkları ve Egzotik Hayvanlar",
+                    UzmanlikAlani = "Egzotik Hayvan ve İç Hastalıkları",
                     CalismaGunleri = "Pazartesi, Salı, Çarşamba, Perşembe, Cuma",
                     MesaiBaslangic = new TimeSpan(9, 0, 0),
                     MesaiBitis = new TimeSpan(18, 0, 0),
-                    KlinikId = merkezKlinik.Id,
+                    KlinikId = gebzeKlinik.Id,
                     Hizmetler = hizmetler
                 };
 
                 var vet2 = new Veteriner
                 {
                     AdSoyad = "Vet. Hek. Mert Kaya",
-                    UzmanlikAlani = "Cerrahi ve Ortopedi",
+                    UzmanlikAlani = "Cerrahi",
                     CalismaGunleri = "Salı, Çarşamba, Perşembe, Cuma, Cumartesi",
                     MesaiBaslangic = new TimeSpan(10, 0, 0),
                     MesaiBitis = new TimeSpan(19, 0, 0),
-                    KlinikId = merkezKlinik.Id,
+                    KlinikId = gebzeKlinik.Id,
                     Hizmetler = hizmetler
                 };
 
                 var vet3 = new Veteriner
                 {
                     AdSoyad = "Vet. Hek. Zeynep Demir",
-                    UzmanlikAlani = "Koruyucu Hekimlik ve Aşılama",
+                    UzmanlikAlani = "Küçük Hayvan ve Dermatoloji",
                     CalismaGunleri = "Pazartesi, Salı, Çarşamba, Perşembe, Cuma",
                     MesaiBaslangic = new TimeSpan(9, 0, 0),
                     MesaiBitis = new TimeSpan(18, 0, 0),
-                    KlinikId = gebzeKlinik.Id,
+                    KlinikId = serdivanKlinik.Id,
                     Hizmetler = hizmetler
                 };
 
@@ -116,4 +120,3 @@ namespace VeterinerKlinigiSistemi.Data
         }
     }
 }
-
