@@ -24,7 +24,7 @@
 
                         <div class="col-md-6 mb-3">
                             <label class="form-label fw-semibold">Klinik Şubesi</label>
-                            <select id="klinikSelect" asp-items="ViewBag.Klinikler" class="form-select rounded-3">
+                            <select id="klinikSelect" name="seciliKlinikId" asp-items="ViewBag.Klinikler" class="form-select rounded-3">
                                 <option value="">-- Şube Seçiniz --</option>
                             </select>
                         </div>
@@ -33,7 +33,7 @@
                     <div class="row">
                         <div class="col-md-6 mb-3">
                             <label asp-for="VeterinerId" class="form-label fw-semibold"></label>
-                            <select asp-for="VeterinerId" id="veterinerSelect" class="form-select rounded-3">
+                            <select asp-for="VeterinerId" id="veterinerSelect" data-selected="@ViewBag.SeciliVeterinerId" class="form-select rounded-3">
                                 <option value="">-- Önce Şube Seçiniz --</option>
                             </select>
                             <small id="hekimMesaiBilgi" class="text-info d-block mt-1"></small>
@@ -42,7 +42,7 @@
 
                         <div class="col-md-6 mb-3">
                             <label asp-for="HizmetId" class="form-label fw-semibold"></label>
-                            <select asp-for="HizmetId" id="hizmetSelect" class="form-select rounded-3">
+                            <select asp-for="HizmetId" id="hizmetSelect" data-selected="@ViewBag.SeciliHizmetId" class="form-select rounded-3">
                                 <option value="">-- Önce Hekim Seçiniz --</option>
                             </select>
                             <span asp-validation-for="HizmetId" class="text-danger small"></span>
@@ -51,8 +51,9 @@
 
                     <div class="mb-3">
                         <label asp-for="RandevuTarihi" class="form-label fw-semibold"></label>
-                        <input asp-for="RandevuTarihi" type="datetime-local" class="form-control rounded-3"
-                               value="@Model.RandevuTarihi.ToString("yyyy-MM-ddTHH:mm")" />
+                        <input asp-for="RandevuTarihi" type="text" class="form-control rounded-3 bg-white"
+                               value="@Model.RandevuTarihi.ToString("yyyy-MM-ddTHH:mm")"
+                               placeholder="Tarih ve saat seçiniz..." />
                         <span asp-validation-for="RandevuTarihi" class="text-danger small"></span>
                     </div>
 
@@ -77,5 +78,9 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/tr.js"></script>
     <script src="~/js/randevu.js" asp-append-version="true"></script>
+    
 }

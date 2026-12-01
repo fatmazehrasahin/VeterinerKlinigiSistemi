@@ -1,0 +1,67 @@
+﻿@model VeterinerKlinigiSistemi.Models.AsiKaydi
+@{
+    ViewData["Title"] = "Dijital Aşı Kaydı Ekle";
+    var hayvan = ViewBag.Hayvan as VeterinerKlinigiSistemi.Models.EvcilHayvan;
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-header bg-info text-white rounded-top-4 py-3 px-4">
+                <h5 class="mb-0 fw-bold"><i class="bi bi-shield-plus me-2"></i>Dijital Aşı Karnesine Kayıt Ekle</h5>
+            </div>
+            <div class="card-body p-4">
+                @if (hayvan != null)
+                {
+                    <div class="alert alert-light border rounded-3 mb-3">
+                        <strong>Evcil Hayvan:</strong> @hayvan.Ad (@hayvan.Tur - @hayvan.Irk) ·
+                        <strong>Sahibi:</strong> @hayvan.Sahip?.AdSoyad
+                    </div>
+                }
+                <div class="small text-muted mb-3">
+                    <i class="bi bi-info-circle me-1"></i>Bu kayıt hastanın dijital sağlık karnesine tıbbi geçmiş ve sonraki doz hatırlatması olarak işlenir; randevu ana hizmet ücretini değiştirmez.
+                </div>
+                
+                <form asp-action="AsiEkle" method="post">
+                    <input type="hidden" asp-for="EvcilHayvanId" />
+                    <input type="hidden" name="randevuId" value="@ViewBag.RandevuId" />
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="AsiAdi" class="form-label fw-semibold"></label>
+                        <input asp-for="AsiAdi" class="form-control rounded-3" placeholder="Örn: Kuduz Aşısı, Karma Aşı, İç-Dış Parazit" />
+                        <span asp-validation-for="AsiAdi" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="YapildigiTarih" class="form-label fw-semibold"></label>
+                            <input asp-for="YapildigiTarih" type="date" class="form-control rounded-3" />
+                            <span asp-validation-for="YapildigiTarih" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="SonrakiAsiTarihi" class="form-label fw-semibold"></label>
+                            <input asp-for="SonrakiAsiTarihi" type="date" class="form-control rounded-3" />
+                            <span asp-validation-for="SonrakiAsiTarihi" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Notlar" class="form-label fw-semibold"></label>
+                        <textarea asp-for="Notlar" class="form-control rounded-3" rows="2"
+                                  placeholder="Aşı seri no, doz bilgisi veya hekim notu..."></textarea>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2 mt-3">
+                        <a asp-action="Index" class="btn btn-outline-secondary rounded-3">İptal</a>
+                        <button type="submit" class="btn btn-info text-white rounded-3 px-4">Aşı Kaydını Kaydet</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

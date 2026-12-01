@@ -116,7 +116,45 @@ namespace VeterinerKlinigiSistemi.Data
 
                 context.Veterinerler.AddRange(vet1, vet2, vet3);
                 await context.SaveChangesAsync();
+            } // <--- Klinikler if bloğu BURADA kapanıyor!
+
+            // 6. Mevcut Örnek Veteriner Hekimlere Giriş Hesabı Bağla
+            var ornekHekimHesaplari = new (string AdSoyadIcerigi, string Email, string Ad, string Soyad)[]
+            {
+                ("Selin Yılmaz", "selin@klinik.com", "Selin", "Yılmaz"),
+                ("Mert Kaya", "mert@klinik.com", "Mert", "Kaya"),
+                ("Zeynep Demir", "zeynep@klinik.com", "Zeynep", "Demir")
+            };
+
+            foreach (var h in ornekHekimHesaplari)
+            {
+                var vetKaydi = await context.Veterinerler
+                    .FirstOrDefaultAsync(v => v.AdSoyad.Contains(h.AdSoyadIcerigi) && v.ApplicationUserId == null);
+
+                if (vetKaydi != null)
+                {
+                    var vetUser = await userManager.FindByEmailAsync(h.Email);
+                    if (vetUser == null)
+                    {
+                        vetUser = new ApplicationUser
+                        {
+                            UserName = h.Email,
+                            Email = h.Email,
+                            Ad = h.Ad,
+                            Soyad = h.Soyad,
+                            EmailConfirmed = true
+                        };
+                        var res = await userManager.CreateAsync(vetUser, "123");
+                        if (res.Succeeded)
+                        {
+                            await userManager.AddToRoleAsync(vetUser, "Veteriner");
+                        }
+                    }
+
+                    vetKaydi.ApplicationUserId = vetUser.Id;
+                }
             }
+            await context.SaveChangesAsync();
         }
     }
-}
+} 

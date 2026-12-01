@@ -1,0 +1,105 @@
+﻿@model VeterinerKlinigiSistemi.Models.Randevu
+@{
+    ViewData["Title"] = "Muayene Kaydı ve Notu";
+    bool asiHizmetiMi = Model.Hizmet != null &&
+        Model.Hizmet.Ad.Contains("Aşı", StringComparison.OrdinalIgnoreCase);
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        @if (TempData["Basari"] != null)
+        {
+            <div class="alert alert-success alert-dismissible fade show rounded-3">
+                <i class="bi bi-check-circle me-2"></i>@TempData["Basari"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+        @if (TempData["Hata"] != null)
+        {
+            <div class="alert alert-danger alert-dismissible fade show rounded-3">
+                <i class="bi bi-exclamation-triangle me-2"></i>@TempData["Hata"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-header bg-primary text-white rounded-top-4 py-3 px-4 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-bold"><i class="bi bi-file-medical me-2"></i>Muayene Sonucu ve Hekim Notu</h5>
+                <a asp-action="AsiEkle" asp-route-hayvanId="@Model.EvcilHayvanId" asp-route-randevuId="@Model.Id"
+                   class="btn btn-sm btn-warning fw-semibold rounded-3">
+                    <i class="bi bi-shield-plus me-1"></i>Aşı Karnesine İşle
+                </a>
+            </div>
+            <div class="card-body p-4">
+                <div class="alert alert-light border rounded-3 mb-4">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <strong>Hasta:</strong> @Model.EvcilHayvan?.Ad (@Model.EvcilHayvan?.Tur - @Model.EvcilHayvan?.Irk)<br />
+                            <strong>Hasta Sahibi:</strong> @Model.Musteri?.AdSoyad
+                        </div>
+                        <div class="col-md-6">
+                            <strong>İşlem:</strong> @Model.Hizmet?.Ad (@Model.Hizmet?.SureDakika dk)<br />
+                            <strong>Tarih:</strong> @Model.RandevuTarihi.ToString("dd.MM.yyyy HH:mm")
+                        </div>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(Model.MusteriNotu))
+                    {
+                        <hr class="my-2" />
+                        <div class="small text-muted"><strong>Müşteri Şikayeti:</strong> @Model.MusteriNotu</div>
+                    }
+                </div>
+
+                @if (asiHizmetiMi)
+                {
+                    <div class="alert alert-warning border-warning rounded-3 d-flex justify-content-between align-items-center mb-4">
+                        <div>
+                            <i class="bi bi-exclamation-circle-fill me-1"></i>
+                            <strong>Zorunlu Adım:</strong> Bu randevu bir <strong>aşı hizmeti</strong> içermektedir. Randevuyu tamamlamadan önce hastanın dijital aşı karnesine kayıt girmelisiniz.
+                        </div>
+                        <a asp-action="AsiEkle" asp-route-hayvanId="@Model.EvcilHayvanId" asp-route-randevuId="@Model.Id"
+                           class="btn btn-sm btn-warning fw-semibold rounded-3 ms-2 text-nowrap">
+                            + Aşı Karnesine İşle
+                        </a>
+                    </div>
+                }
+                else
+                {
+                    <div class="alert alert-light border rounded-3 d-flex justify-content-between align-items-center mb-4">
+                        <div class="small text-muted">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Muayene sırasında uygulanan veya geçmişten kalan bir aşı varsa hastanın dijital karnesine isteğe bağlı olarak işleyebilirsiniz.
+                        </div>
+                        <a asp-action="AsiEkle" asp-route-hayvanId="@Model.EvcilHayvanId" asp-route-randevuId="@Model.Id"
+                           class="btn btn-sm btn-outline-info rounded-3 ms-2 text-nowrap">
+                            + Aşı Karnesine İşle
+                        </a>
+                    </div>
+                }
+
+                <form asp-action="MuayeneTamamla" method="post">
+                    <input type="hidden" name="id" value="@Model.Id" />
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Veteriner Hekim Muayene Notu / Teşhis & Tedavi</label>
+                        <textarea name="veterinerNotu" class="form-control rounded-3" rows="4"
+                                  placeholder="Yapılan muayene bulgularını, reçete veya bakım önerilerini yazınız...">@Model.VeterinerNotu</textarea>
+                    </div>
+
+                    <div class="form-check mb-4">
+                        <input class="form-check-input" type="checkbox" name="tamamlandiOlsunMu" value="true" id="tamamlandiCheck" checked />
+                        <label class="form-check-label fw-semibold" for="tamamlandiCheck">
+                            Randevu durumunu "Tamamlandı" olarak kaydet
+                        </label>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <a asp-action="Index" class="btn btn-outline-secondary rounded-3">Geri Dön</a>
+                        <button type="submit" class="btn btn-success rounded-3 px-4">
+                            <i class="bi bi-check2-circle me-1"></i>Kaydet
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
