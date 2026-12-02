@@ -1,0 +1,86 @@
+﻿@model VeterinerKlinigiSistemi.Models.Randevu
+@{
+    ViewData["Title"] = "Randevu Düzenle";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-header bg-warning text-dark rounded-top-4 py-3 px-4">
+                <h5 class="mb-0 fw-bold"><i class="bi bi-pencil-square me-2"></i>Randevu Bilgilerini Düzenle</h5>
+            </div>
+            <div class="card-body p-4">
+                <form asp-action="RandevuDuzenle" method="post">
+                    <input type="hidden" asp-for="Id" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-3"></div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="EvcilHayvanId" class="form-label fw-semibold"></label>
+                            <select asp-for="EvcilHayvanId" asp-items="ViewBag.Hayvanlar" class="form-select rounded-3">
+                                <option value="">-- Evcil Hayvan Seçiniz --</option>
+                            </select>
+                            <span asp-validation-for="EvcilHayvanId" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold">Klinik Şubesi</label>
+                            <select id="klinikSelect" name="seciliKlinikId" asp-items="ViewBag.Klinikler" class="form-select rounded-3">
+                                <option value="">-- Şube Seçiniz --</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="VeterinerId" class="form-label fw-semibold"></label>
+                            <select asp-for="VeterinerId" id="veterinerSelect" data-selected="@ViewBag.SeciliVeterinerId" class="form-select rounded-3">
+                                <option value="">-- Önce Şube Seçiniz --</option>
+                            </select>
+                            <small id="hekimMesaiBilgi" class="text-info d-block mt-1"></small>
+                            <span asp-validation-for="VeterinerId" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="HizmetId" class="form-label fw-semibold"></label>
+                            <select asp-for="HizmetId" id="hizmetSelect" data-selected="@ViewBag.SeciliHizmetId" class="form-select rounded-3">
+                                <option value="">-- Önce Hekim Seçiniz --</option>
+                            </select>
+                            <span asp-validation-for="HizmetId" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="RandevuTarihi" class="form-label fw-semibold"></label>
+                        <input asp-for="RandevuTarihi" type="text" class="form-control rounded-3 bg-white"
+                               value="@Model.RandevuTarihi.ToString("yyyy-MM-ddTHH:mm")"
+                               placeholder="Tarih ve saat seçiniz..." />
+                        <span asp-validation-for="RandevuTarihi" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="MusteriNotu" class="form-label fw-semibold"></label>
+                        <textarea asp-for="MusteriNotu" class="form-control rounded-3" rows="2"
+                                  placeholder="Varsa şikayet veya ön bilgilendirme notunuzu yazabilirsiniz..."></textarea>
+                        <span asp-validation-for="MusteriNotu" class="text-danger small"></span>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2 mt-3">
+                        <a asp-action="Randevularim" class="btn btn-outline-secondary rounded-3">Vazgeç</a>
+                        <button type="submit" class="btn btn-warning fw-semibold rounded-3 px-4">
+                            <i class="bi bi-check2-circle me-1"></i>Değişiklikleri Kaydet
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/tr.js"></script>
+    <script src="~/js/randevu.js" asp-append-version="true"></script>
+}

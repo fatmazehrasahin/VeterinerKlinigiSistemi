@@ -215,5 +215,91 @@ namespace VeterinerKlinigiSistemi.Controllers
             ViewBag.RandevuId = randevuId;
             return View(asiKaydi);
         }
+        // 5. DİJİTAL AŞI KAYDI DÜZENLEME (GET)
+        public async Task<IActionResult> AsiDuzenle(int id, int? randevuId)
+        {
+            var hekim = await GirisYapanHekimiGetirAsync();
+            if (hekim == null) return Forbid();
+
+            var asiKaydi = await _context.AsiKayitlari
+                .Include(a => a.EvcilHayvan)
+                    .ThenInclude(h => h!.Sahip)
+                .FirstOrDefaultAsync(a => a.Id == id && a.UygulayanVeterinerId == hekim.Id);
+
+            if (asiKaydi == null)
+            {
+                TempData["Hata"] = "Aşı kaydı bulunamadı veya bu kaydı düzenleme yetkiniz yok.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            ViewBag.Hayvan = asiKaydi.EvcilHayvan;
+            ViewBag.RandevuId = randevuId;
+            return View(asiKaydi);
+        }
+
+        // 5. DİJİTAL AŞI KAYDI DÜZENLEME (POST)
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> AsiDuzenle(int id, AsiKaydi formModel, int? randevuId)
+        {
+            if (id != formModel.Id) return NotFound();
+
+            var hekim = await GirisYapanHekimiGetirAsync();
+            if (hekim == null) return Forbid();
+
+            var asiKaydi = await _context.AsiKayitlari
+                .FirstOrDefaultAsync(a => a.Id == id && a.UygulayanVeterinerId == hekim.Id);
+
+            if (asiKaydi == null) return NotFound();
+
+            if (ModelState.IsValid)
+            {
+                asiKaydi.AsiAdi = formModel.AsiAdi;
+                asiKaydi.YapildigiTarih = formModel.YapildigiTarih;
+                asiKaydi.SonrakiAsiTarihi = formModel.SonrakiAsiTarihi;
+                asiKaydi.Notlar = formModel.Notlar;
+
+                await _context.SaveChangesAsync();
+                TempData["Basari"] = $"{asiKaydi.AsiAdi} kaydı güncellendi.";
+
+                if (randevuId.HasValue)
+                    return RedirectToAction(nameof(MuayeneTamamla), new { id = randevuId.Value });
+
+                return RedirectToAction(nameof(Index));
+            }
+
+            ViewBag.Hayvan = await _context.EvcilHayvanlar
+                .Include(h => h.Sahip)
+                .FirstOrDefaultAsync(h => h.Id == asiKaydi.EvcilHayvanId);
+            ViewBag.RandevuId = randevuId;
+            return View(formModel);
+        }
+
+        // 6. DİJİTAL AŞI KAYDI SİLME (POST)
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> AsiSil(int id, int? randevuId)
+        {
+            var hekim = await GirisYapanHekimiGetirAsync();
+            if (hekim == null) return Forbid();
+
+            var asiKaydi = await _context.AsiKayitlari
+                .FirstOrDefaultAsync(a => a.Id == id && a.UygulayanVeterinerId == hekim.Id);
+
+            if (asiKaydi == null)
+            {
+                TempData["Hata"] = "Aşı kaydı bulunamadı veya silme yetkiniz yok.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            _context.AsiKayitlari.Remove(asiKaydi);
+            await _context.SaveChangesAsync();
+            TempData["Basari"] = "Aşı kaydı silindi.";
+
+            if (randevuId.HasValue)
+                return RedirectToAction(nameof(MuayeneTamamla), new { id = randevuId.Value });
+
+            return RedirectToAction(nameof(Index));
+        }
     }
 }
