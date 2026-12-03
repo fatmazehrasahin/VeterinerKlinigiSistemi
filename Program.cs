@@ -1,3 +1,4 @@
+using VeterinerKlinigiSistemi.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinigiSistemi.Data;
@@ -26,6 +27,7 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 .AddErrorDescriber<TurkishIdentityErrorDescriber>();
 
 builder.Services.AddControllersWithViews();
+builder.Services.AddScoped<IKlinikServisi, KlinikServisi>();
 
 var app = builder.Build();
 
