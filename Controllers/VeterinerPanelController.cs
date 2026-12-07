@@ -84,6 +84,12 @@ namespace VeterinerKlinigiSistemi.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
+            if (yeniDurum == RandevuDurumu.Tamamlandi && randevu.RandevuTarihi > DateTime.Now)
+            {
+                TempData["Hata"] = "Randevu tarihi henüz gelmediği için 'Tamamlandı' olarak işaretlenemez.";
+                return RedirectToAction(nameof(Index));
+            }
+
             randevu.Durum = yeniDurum;
             await _context.SaveChangesAsync();
 
@@ -133,6 +139,12 @@ namespace VeterinerKlinigiSistemi.Controllers
                 .FirstOrDefaultAsync(r => r.Id == id && r.VeterinerId == hekim.Id);
 
             if (randevu == null) return NotFound();
+
+            if (tamamlandiOlsunMu && randevu.RandevuTarihi > DateTime.Now)
+            {
+                TempData["Hata"] = "Randevu tarihi ve saati henüz gelmediği için 'Tamamlandı' olarak kaydedilemez.";
+                return RedirectToAction(nameof(MuayeneTamamla), new { id });
+            }
 
             bool asiHizmetiMi = randevu.Hizmet != null &&
                 randevu.Hizmet.Ad.Contains("Aşı", StringComparison.OrdinalIgnoreCase);
