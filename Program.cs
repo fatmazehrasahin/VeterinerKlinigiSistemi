@@ -1,8 +1,10 @@
-using VeterinerKlinigiSistemi.Services;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinigiSistemi.Data;
 using VeterinerKlinigiSistemi.Models;
+using VeterinerKlinigiSistemi.Security;
+using VeterinerKlinigiSistemi.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -26,8 +28,28 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 .AddDefaultTokenProviders()
 .AddErrorDescriber<TurkishIdentityErrorDescriber>();
 
+// MCP İstemcileri için Başlık Tabanlı Kimlik Doğrulama Şeması
+builder.Services.AddAuthentication()
+    .AddScheme<AuthenticationSchemeOptions, McpAuthenticationHandler>(
+        McpAuthenticationHandler.SchemeName, _ => { });
+
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("McpPolicy", policy =>
+    {
+        policy.AddAuthenticationSchemes(McpAuthenticationHandler.SchemeName);
+        policy.RequireAuthenticatedUser();
+    });
+});
+
+builder.Services.AddHttpContextAccessor();
 builder.Services.AddControllersWithViews();
 builder.Services.AddScoped<IKlinikServisi, KlinikServisi>();
+
+// MCP (Model Context Protocol) Sunucusu Kaydı
+builder.Services.AddMcpServer()
+    .WithHttpTransport()
+    .WithToolsFromAssembly();
 
 var app = builder.Build();
 
@@ -45,16 +67,17 @@ app.UseAuthorization();
 
 app.MapStaticAssets();
 
+// Yetkilendirme ile Korunan MCP Sunucu Ucu (/mcp)
+app.MapMcp("/mcp").RequireAuthorization("McpPolicy");
+
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
 
-
 using (var scope = app.Services.CreateScope())
 {
     await DbSeeder.SeedAsync(scope.ServiceProvider);
 }
-
 
 app.Run();
