@@ -1,6 +1,42 @@
 ﻿@{
     ViewData["Title"] = "Ana Sayfa";
+    var girisYapildi = User.Identity?.IsAuthenticated == true;
+    var adminMi = User.IsInRole("Admin");
+    var hedefController = !girisYapildi ? "Account" : (adminMi ? "Admin" : "Musteri");
+    var hedefAction = !girisYapildi ? "Login" : (adminMi ? "Index" : "RandevuAl");
 }
+
+<style>
+    @@keyframes floatSlow {
+        0%, 100% {
+            transform: translateY(0px);
+        }
+
+        50% {
+            transform: translateY(-8px);
+        }
+    }
+
+    .pet-hero-float {
+        animation: floatSlow 3.5s ease-in-out infinite;
+    }
+
+    .feature-card-link {
+        text-decoration: none;
+        color: inherit;
+        display: block;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+        .feature-card-link:hover {
+            transform: translateY(-5px);
+            color: inherit;
+        }
+
+            .feature-card-link:hover .card {
+                box-shadow: 0 .5rem 1.25rem rgba(25, 135, 84, 0.15) !important;
+            }
+</style>
 
 <div class="p-5 mb-4 bg-white rounded-4 shadow-sm border-0">
     <div class="row align-items-center">
@@ -16,10 +52,10 @@
                 evcil hayvanlarınızın aşı takvimini ve muayene geçmişini tek yerden yönetin.
             </p>
             <div class="d-flex flex-wrap gap-2">
-                @if (User.Identity?.IsAuthenticated == true)
+                @if (girisYapildi)
                 {
-                    <a asp-controller="Musteri" asp-action="RandevuAl" class="btn btn-success btn-lg rounded-3 px-4">
-                        <i class="bi bi-calendar-plus me-2"></i>Hemen Randevu Al
+                    <a asp-controller="@hedefController" asp-action="@hedefAction" class="btn btn-success btn-lg rounded-3 px-4">
+                        <i class="bi bi-calendar-plus me-2"></i>@(adminMi ? "Yönetim Paneline Git" : "Hemen Randevu Al")
                     </a>
                 }
                 else
@@ -34,8 +70,29 @@
             </div>
         </div>
         <div class="col-lg-5 text-center mt-4 mt-lg-0">
-            <div class="bg-success bg-opacity-10 rounded-4 p-5">
-                <i class="bi bi-hospital text-success" style="font-size: 6rem;"></i>
+            <div class="bg-success bg-opacity-10 rounded-4 p-4 p-lg-5 position-relative overflow-hidden">
+                <div class="pet-hero-float d-inline-block">
+                    <svg width="150" height="150" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="80" cy="80" r="72" fill="#FFFFFF" />
+                        <path d="M44 66L38 34L66 50Z" fill="#198754" />
+                        <path d="M116 66L122 34L94 50Z" fill="#198754" />
+                        <path d="M47 61L43 41L61 52Z" fill="#A3CFBB" />
+                        <path d="M113 61L117 41L99 52Z" fill="#A3CFBB" />
+                        <ellipse cx="80" cy="84" rx="42" ry="36" fill="#198754" />
+                        <circle cx="65" cy="79" r="5.5" fill="#FFFFFF" />
+                        <circle cx="95" cy="79" r="5.5" fill="#FFFFFF" />
+                        <circle cx="66.5" cy="78" r="2.5" fill="#212529" />
+                        <circle cx="96.5" cy="78" r="2.5" fill="#212529" />
+                        <path d="M76 89H84L80 94Z" fill="#FFC107" />
+                        <path d="M72 97C75 101 78 99 80 95C82 99 85 101 88 97" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" />
+                        <line x1="34" y1="84" x2="50" y2="86" stroke="#A3CFBB" stroke-width="2" stroke-linecap="round" />
+                        <line x1="34" y1="92" x2="50" y2="91" stroke="#A3CFBB" stroke-width="2" stroke-linecap="round" />
+                        <line x1="110" y1="86" x2="126" y2="84" stroke="#A3CFBB" stroke-width="2" stroke-linecap="round" />
+                        <line x1="110" y1="91" x2="126" y2="92" stroke="#A3CFBB" stroke-width="2" stroke-linecap="round" />
+                        <circle cx="122" cy="118" r="18" fill="#FFC107" />
+                        <path d="M122 126C122 126 113 120 113 114.5C113 111.8 115.1 110 117.5 110C119.3 110 121 111.1 122 112.6C123 111.1 124.7 110 126.5 110C128.9 110 131 111.8 131 114.5C131 120 122 126 122 126Z" fill="#FFFFFF" />
+                    </svg>
+                </div>
                 <h5 class="fw-bold mt-3 text-dark">7/24 Dijital Aşı Karnesi</h5>
                 <p class="text-muted small mb-0">Kedi, köpek, kuş ve tüm egzotik dostlarınız için eksiksiz kayıt.</p>
             </div>
@@ -45,30 +102,47 @@
 
 <div class="row g-4">
     <div class="col-md-4">
-        <div class="card h-100 border-0 shadow-sm rounded-4 p-3">
-            <div class="card-body">
-                <div class="text-success fs-2 mb-2"><i class="bi bi-geo-alt-fill"></i></div>
-                <h5 class="fw-bold">Çoklu Şube Desteği</h5>
-                <p class="text-muted small mb-0">Serdivan Ana Şube ve Gebze Şubemizdeki uygun hekimleri anında görüntüleyin.</p>
+        <a asp-controller="@hedefController" asp-action="@hedefAction" class="feature-card-link h-100">
+            <div class="card h-100 border-0 shadow-sm rounded-4 p-3">
+                <div class="card-body d-flex flex-column">
+                    <div class="text-success fs-2 mb-2"><i class="bi bi-geo-alt-fill"></i></div>
+                    <h5 class="fw-bold">Çoklu Şube Desteği</h5>
+                    <p class="text-muted small mb-3">Serdivan Şube ve Gebze Şubemizdeki uygun hekimleri anında görüntüleyin.</p>
+                    <span class="text-success small fw-semibold mt-auto">
+                        Hekimleri İncele <i class="bi bi-arrow-right ms-1"></i>
+                    </span>
+                </div>
             </div>
-        </div>
+        </a>
     </div>
     <div class="col-md-4">
-        <div class="card h-100 border-0 shadow-sm rounded-4 p-3">
-            <div class="card-body">
-                <div class="text-primary fs-2 mb-2"><i class="bi bi-calendar2-check-fill"></i></div>
-                <h5 class="fw-bold">Akıllı Randevu Sistemi</h5>
-                <p class="text-muted small mb-0">Hizmet türüne ve hekim mesai saatlerine göre çakışmasız randevu planlayın.</p>
+        <a asp-controller="@hedefController" asp-action="@hedefAction" class="feature-card-link h-100">
+            <div class="card h-100 border-0 shadow-sm rounded-4 p-3">
+                <div class="card-body d-flex flex-column">
+                    <div class="text-primary fs-2 mb-2"><i class="bi bi-calendar2-check-fill"></i></div>
+                    <h5 class="fw-bold">Akıllı Randevu Sistemi</h5>
+                    <p class="text-muted small mb-3">Hizmet türüne ve hekim mesai saatlerine göre çakışmasız randevu planlayın.</p>
+                    <span class="text-primary small fw-semibold mt-auto">
+                        Randevu Planla <i class="bi bi-arrow-right ms-1"></i>
+                    </span>
+                </div>
             </div>
-        </div>
+        </a>
     </div>
     <div class="col-md-4">
-        <div class="card h-100 border-0 shadow-sm rounded-4 p-3">
-            <div class="card-body">
-                <div class="text-warning fs-2 mb-2"><i class="bi bi-eyedropper"></i></div>
-                <h5 class="fw-bold">Aşı ve Muayene Geçmişi</h5>
-                <p class="text-muted small mb-0">Yapılan tüm aşıları, sonraki doz tarihlerini ve hekim notlarını dijital ortamda saklayın.</p>
+        <a asp-controller="@hedefController"
+           asp-action="@(!girisYapildi ? "Login" : (adminMi ? "Index" : "Hayvanlarim"))"
+           class="feature-card-link h-100">
+            <div class="card h-100 border-0 shadow-sm rounded-4 p-3">
+                <div class="card-body d-flex flex-column">
+                    <div class="text-warning fs-2 mb-2"><i class="bi bi-eyedropper"></i></div>
+                    <h5 class="fw-bold">Aşı ve Muayene Geçmişi</h5>
+                    <p class="text-muted small mb-3">Yapılan tüm aşıları, sonraki doz tarihlerini ve hekim notlarını dijital ortamda saklayın.</p>
+                    <span class="text-warning small fw-semibold mt-auto">
+                        Kayıtları Görüntüle <i class="bi bi-arrow-right ms-1"></i>
+                    </span>
+                </div>
             </div>
-        </div>
+        </a>
     </div>
 </div>
