@@ -1,0 +1,8 @@
+﻿@if (User.Identity != null && User.Identity.IsAuthenticated)
+{
+    <div id="klinik-asistan-widget" style="position: fixed; bottom: 20px; right: 20px; z-index: 1050;">
+        <button type="button" class="btn btn-primary rounded-pill shadow-lg px-3 py-2" title="Klinik Asistanı (Yakında Aktif)">
+            🐾 Klinik Asistanı
+        </button>
+    </div>
+}
