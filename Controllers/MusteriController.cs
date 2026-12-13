@@ -337,14 +337,20 @@ namespace VeterinerKlinigiSistemi.Controllers
             var randevu = await _context.Randevular
                 .FirstOrDefaultAsync(r => r.Id == id && r.MusteriId == userId);
 
-            if (randevu != null && (randevu.Durum == RandevuDurumu.Beklemede || randevu.Durum == RandevuDurumu.Onaylandi))
+            if (randevu == null) return NotFound();
+
+            if (randevu.Durum != RandevuDurumu.Beklemede)
             {
-                randevu.Durum = RandevuDurumu.IptalEdildi;
-                await _context.SaveChangesAsync();
-                TempData["Basari"] = "Randevunuz iptal edildi.";
+                TempData["Hata"] = "Onaylanmış veya tamamlanmış randevular müşteri tarafından iptal edilemez. Lütfen klinik ile iletişime geçiniz.";
+                return RedirectToAction(nameof(Randevularim));
             }
+
+            randevu.Durum = RandevuDurumu.IptalEdildi;
+            await _context.SaveChangesAsync();
+            TempData["Basari"] = "Beklemedeki randevunuz iptal edildi.";
             return RedirectToAction(nameof(Randevularim));
         }
+
         // RANDEVU DÜZENLEME (GET) - Sadece Beklemede olan kendi randevusu
         public async Task<IActionResult> RandevuDuzenle(int id)
         {
