@@ -1,8 +1,50 @@
 ﻿@if (User.Identity != null && User.Identity.IsAuthenticated)
 {
     <div id="klinik-asistan-widget" style="position: fixed; bottom: 20px; right: 20px; z-index: 1050;">
-        <button type="button" class="btn btn-primary rounded-pill shadow-lg px-3 py-2" title="Klinik Asistanı (Yakında Aktif)">
-            🐾 Klinik Asistanı
-        </button>
+        <div id="asistan-pencere" class="card shadow-lg border-0 rounded-4 mb-2 d-none" style="width: 360px; max-width: 92vw;">
+            <div class="card-header bg-success text-white rounded-top-4 d-flex justify-content-between align-items-center py-3">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="fs-5">🐾</span>
+                    <div>
+                        <h6 class="mb-0 fw-bold">Klinik Asistanı</h6>
+                        <small class="opacity-75" style="font-size: 0.72rem;">Ortak Servis &amp; Randevu Yardımcısı</small>
+                    </div>
+                </div>
+                <button type="button" id="asistan-kapat" class="btn-close btn-close-white btn-sm" aria-label="Kapat"></button>
+            </div>
+
+            <div id="asistan-mesajlar" class="card-body bg-light overflow-auto" style="height: 310px; font-size: 0.88rem;">
+                <div class="bg-white p-2 rounded-3 shadow-sm mb-2 border">
+                    Merhaba! <strong>Evcil hayvanlarınız</strong>, <strong>aşı takvimi</strong>, <strong>uygun saatler</strong> veya <strong>hızlı randevu</strong> için alttaki butonları kullanabilir ya da sorunuzu yazabilirsiniz.
+                </div>
+            </div>
+
+            <div class="px-2 pt-2 pb-1 bg-white border-top d-flex flex-wrap gap-1">
+                <button type="button" class="btn btn-outline-success btn-sm rounded-pill hizli-soru" style="font-size: 0.73rem;" data-soru="Evcil hayvanlarım ve hizmetler">
+                    🐾 Hayvanlarım &amp; Hizmetler
+                </button>
+                <button type="button" class="btn btn-outline-success btn-sm rounded-pill hizli-soru" style="font-size: 0.73rem;" data-soru="Bulut aşı takvimi">
+                    💉 Aşı Takvimi
+                </button>
+                <button type="button" class="btn btn-outline-success btn-sm rounded-pill hizli-soru" style="font-size: 0.73rem;" data-soru="Yarın uygun saatler">
+                    🕒 Yarın Uygun Saatler
+                </button>
+            </div>
+
+            <div class="card-footer bg-white border-0 pt-1 pb-2 px-2 rounded-bottom-4">
+                <form id="asistan-form" class="d-flex gap-1">
+                    <input type="text" id="asistan-input" class="form-control form-control-sm rounded-pill" placeholder="Sorunuzu yazın..." autocomplete="off" />
+                    <button type="submit" class="btn btn-success btn-sm rounded-pill px-3">Gönder</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="text-end">
+            <button type="button" id="asistan-ac" class="btn btn-success rounded-pill shadow-lg px-3 py-2 fw-semibold">
+                🐾 Klinik Asistanı
+            </button>
+        </div>
     </div>
+
+    <script src="~/js/klinik-asistan.js" asp-append-version="true"></script>
 }
