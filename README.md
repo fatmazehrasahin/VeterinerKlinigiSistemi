@@ -3,7 +3,8 @@
 **Sakarya Üniversitesi — Bilişim Sistemleri Mühendisliği (3. Sınıf)**  
 **Ders:** Web Programlama (2026-2027 Güz Dönemi)  
 **Öğrenci:** Fatma Zehra Şahin — **Numara:** B241200037 (1. Öğretim A Grubu)  
-**GitHub Deposu:** [VeterinerKlinigiSistemi](https://github.com/fatmazehrasahin/VeterinerKlinigiSistemi)
+**GitHub Deposu:** https://github.com/fatmazehrasahin/VeterinerKlinigiSistemi
+
 
 
 ---
