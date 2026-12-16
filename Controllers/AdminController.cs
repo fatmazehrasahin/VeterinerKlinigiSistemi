@@ -377,6 +377,30 @@ namespace VeterinerKlinigiSistemi.Controllers
             return View(formModel);
         }
 
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> VeterinerSil(int id)
+        {
+            var veteriner = await _context.Veterinerler
+                .Include(v => v.Randevular)
+                .FirstOrDefaultAsync(v => v.Id == id);
+
+            if (veteriner != null)
+            {
+                if (veteriner.Randevular.Any())
+                {
+                    TempData["Hata"] = "Bu veteriner hekime ait randevu kayıtları bulunduğu için silinemez.";
+                    return RedirectToAction(nameof(Veterinerler));
+                }
+
+                _context.Veterinerler.Remove(veteriner);
+                await _context.SaveChangesAsync();
+                TempData["Basari"] = "Veteriner hekim kaydı silindi.";
+            }
+            return RedirectToAction(nameof(Veterinerler));
+        }
+
+
         // ==================== 4. TÜM RANDEVULAR YÖNETİMİ ====================
         public async Task<IActionResult> Randevular()
         {

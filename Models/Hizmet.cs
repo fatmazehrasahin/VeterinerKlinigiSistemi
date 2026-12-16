@@ -22,6 +22,7 @@ namespace VeterinerKlinigiSistemi.Models
         public int SureDakika { get; set; } = 30;
 
         [Required(ErrorMessage = "Ücret bilgisi zorunludur.")]
+        [Range(0, 100000, ErrorMessage = "Ücret 0 ile 100.000 ₺ arasında olmalıdır.")]
         [Column(TypeName = "decimal(10,2)")]
         [Display(Name = "Ücret (₺)")]
         public decimal Ucret { get; set; }
