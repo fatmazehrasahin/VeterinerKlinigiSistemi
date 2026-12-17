@@ -80,6 +80,11 @@
         <h1 class="display-4 fw-bold text-dark mb-3">
             Küçük patiler,<br /><span class="text-success">büyük özen.</span>
         </h1>
+        <p class="fs-5 fw-semibold text-success-emphasis mb-3">
+            Her patinin bir hikâyesi var.<br />
+            Onlar anlatamaz, biz anlarız.<br />
+            Sevgiyle bakıyor, bilgiyle iyileştiriyoruz.
+        </p>
         <p class="lead text-body mb-4">
             Gebze ve Serdivan şubelerimizde hekiminizi seçin, randevunuzu alın;
             aşı takvimi ve muayene notları hep elinizin altında olsun.
@@ -95,6 +100,35 @@
     <img src="~/images/hero-hayvanlar.svg" class="hero-resim" alt="Yan yana oturan kedi, köpek, tavşan, kuş, hamster ve kaplumbağa" />
 </section>
 
+<!-- Acil durum -->
+<section id="acil" class="card border-0 shadow-sm rounded-4 mb-5" style="background-color: #fff1f0;">
+    <div class="card-body p-4 p-lg-5">
+        <div class="row g-4 align-items-center">
+            <div class="col-lg-7">
+                <h2 class="fw-bold text-danger mb-2">Acil durumda randevu beklemeyin</h2>
+                <p class="mb-3">Aşağıdakilerden biri varsa hemen size en yakın şubemizi arayın:</p>
+                <ul class="row row-cols-1 row-cols-sm-2 g-2 ps-3 mb-0">
+                    <li>Nefes almakta zorlanma</li>
+                    <li>Durmayan kanama</li>
+                    <li>Zehirlenme şüphesi</li>
+                    <li>Bayılma veya nöbet</li>
+                    <li>İdrar yapamama</li>
+                    <li>Trafik kazası, yüksekten düşme</li>
+                </ul>
+            </div>
+            <div class="col-lg-5">
+                @foreach (var k in Model.Klinikler)
+                {
+                    <a href="tel:@k.Telefon?.Replace(" ", "")" class="btn btn-danger w-100 rounded-3 text-start px-4 py-3 mb-2">
+                        <span class="d-block small">@k.Ad</span>
+                        <span class="fs-4 fw-bold"><i class="bi bi-telephone-fill me-2"></i>@k.Telefon</span>
+                    </a>
+                }
+                <p class="small text-muted mt-2 mb-0">Çalışma saatlerimiz dışında en yakın 24 saat açık veteriner kliniğine başvurun.</p>
+            </div>
+        </div>
+    </div>
+</section>
 <!-- Hizmetler -->
 <section id="hizmetler" class="mb-5">
     <h2 class="fw-bold mb-1">Hizmetlerimiz</h2>
