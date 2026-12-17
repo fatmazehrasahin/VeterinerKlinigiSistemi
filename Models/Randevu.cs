@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace VeterinerKlinigiSistemi.Models
 {
@@ -35,6 +36,14 @@ namespace VeterinerKlinigiSistemi.Models
         [StringLength(1000)]
         [Display(Name = "Veteriner Muayene ve Teşhis Notu")]
         public string? VeterinerNotu { get; set; }
+
+        // Randevu alındığı andaki süre ve ücret; hizmetin fiyatı sonradan değişse de bu kayıt değişmez
+        [Display(Name = "Süre (Dakika)")]
+        public int SureDakika { get; set; }
+
+        [Column(TypeName = "decimal(10,2)")]
+        [Display(Name = "Ücret (₺)")]
+        public decimal Ucret { get; set; }
 
         // İlişkiler (Foreign Keys)
         [Required]

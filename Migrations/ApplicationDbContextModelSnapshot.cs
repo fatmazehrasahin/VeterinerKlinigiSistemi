@@ -418,6 +418,12 @@ namespace VeterinerKlinigiSistemi.Migrations
                     b.Property<DateTime>("RandevuTarihi")
                         .HasColumnType("datetime2");
 
+                    b.Property<int>("SureDakika")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Ucret")
+                        .HasColumnType("decimal(10,2)");
+
                     b.Property<int>("VeterinerId")
                         .HasColumnType("int");
 

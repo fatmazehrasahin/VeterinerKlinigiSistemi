@@ -59,7 +59,6 @@ namespace VeterinerKlinigiSistemi.Services
             var tumHekimler = await hekimlerSorgu.ToListAsync();
 
             var oGunRandevular = await _context.Randevular
-                .Include(r => r.Hizmet)
                 .Where(r => r.Durum != RandevuDurumu.IptalEdildi && r.RandevuTarihi.Date == tarih.Date)
                 .ToListAsync();
 
@@ -132,8 +131,8 @@ namespace VeterinerKlinigiSistemi.Services
                     ToplamRandevuSayisi = aktifRandevular.Count,
                     TamamlananRandevuSayisi = tamamlananSayisi,
                     BekleyenVeyaOnayliSayisi = bekleyenOnayliSayisi,
-                    TamamlananCiro = tamamlananSayisi * h.Ucret,
-                    TahminiToplamCiro = aktifRandevular.Count * h.Ucret
+                    TamamlananCiro = aktifRandevular.Where(r => r.Durum == RandevuDurumu.Tamamlandi).Sum(r => r.Ucret),
+                    TahminiToplamCiro = aktifRandevular.Sum(r => r.Ucret)
                 };
             })
             .OrderByDescending(x => x.TahminiToplamCiro)
@@ -214,6 +213,8 @@ namespace VeterinerKlinigiSistemi.Services
             if (hata != null)
                 return new RandevuIslemSonucDto { Basarili = false, Mesaj = hata };
 
+            var hizmet = await _context.Hizmetler.FirstAsync(h => h.Id == istek.HizmetId);
+
             var yeniRandevu = new Randevu
             {
                 MusteriId = musteriId,
@@ -222,6 +223,8 @@ namespace VeterinerKlinigiSistemi.Services
                 HizmetId = istek.HizmetId,
                 RandevuTarihi = DakikayaYuvarla(istek.RandevuTarihi),
                 MusteriNotu = istek.MusteriNotu,
+                SureDakika = hizmet.SureDakika,
+                Ucret = hizmet.Ucret,
                 Durum = RandevuDurumu.Beklemede
             };
 
@@ -257,11 +260,15 @@ namespace VeterinerKlinigiSistemi.Services
             if (hata != null)
                 return new RandevuIslemSonucDto { Basarili = false, Mesaj = hata };
 
+            var hizmet = await _context.Hizmetler.FirstAsync(h => h.Id == istek.HizmetId);
+
             randevu.EvcilHayvanId = istek.EvcilHayvanId;
             randevu.VeterinerId = istek.VeterinerId;
             randevu.HizmetId = istek.HizmetId;
             randevu.RandevuTarihi = DakikayaYuvarla(istek.RandevuTarihi);
             randevu.MusteriNotu = istek.MusteriNotu;
+            randevu.SureDakika = hizmet.SureDakika;
+            randevu.Ucret = hizmet.Ucret;
             await _context.SaveChangesAsync();
 
             return new RandevuIslemSonucDto
@@ -313,7 +320,6 @@ namespace VeterinerKlinigiSistemi.Services
 
             // 6. Hekimin veya hayvanın aynı saatte başka randevusu var mı?
             var ayniGunRandevular = await _context.Randevular
-                .Include(r => r.Hizmet)
                 .Where(r => r.Durum != RandevuDurumu.IptalEdildi
                             && (haricRandevuId == null || r.Id != haricRandevuId)
                             && r.RandevuTarihi.Date == baslangic.Date
@@ -323,7 +329,7 @@ namespace VeterinerKlinigiSistemi.Services
             var cakisan = ayniGunRandevular.FirstOrDefault(r => CakisiyorMu(baslangic, bitis, r));
             if (cakisan != null)
             {
-                var doluBitis = cakisan.RandevuTarihi.AddMinutes(cakisan.Hizmet?.SureDakika ?? 30);
+                var doluBitis = cakisan.RandevuTarihi.AddMinutes(cakisan.SureDakika);
                 var kim = cakisan.VeterinerId == veteriner.Id ? "Seçtiğiniz hekimin" : "Seçtiğiniz evcil hayvanın";
                 return $"{kim} {cakisan.RandevuTarihi:HH:mm} - {doluBitis:HH:mm} saatleri arasında (bitiş dakikası dahil) başka bir randevusu var. Lütfen farklı bir saat seçiniz.";
             }
@@ -342,7 +348,7 @@ namespace VeterinerKlinigiSistemi.Services
         private static bool CakisiyorMu(DateTime baslangic, DateTime bitis, Randevu mevcut)
         {
             var mevcutBaslangic = DakikayaYuvarla(mevcut.RandevuTarihi);
-            var mevcutBitis = mevcutBaslangic.AddMinutes(mevcut.Hizmet?.SureDakika ?? 30);
+            var mevcutBitis = mevcutBaslangic.AddMinutes(mevcut.SureDakika);
             return baslangic <= mevcutBitis && bitis >= mevcutBaslangic;
         }
 
