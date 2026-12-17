@@ -11,6 +11,8 @@ namespace VeterinerKlinigiSistemi.Data
             var context = serviceProvider.GetRequiredService<ApplicationDbContext>();
             var roleManager = serviceProvider.GetRequiredService<RoleManager<IdentityRole>>();
             var userManager = serviceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            await context.Database.MigrateAsync();
+
 
             // 1. Rolleri Oluştur (Admin, Veteriner, Musteri)
             string[] roller = { "Admin", "Veteriner", "Musteri" };
