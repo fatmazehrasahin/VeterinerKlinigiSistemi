@@ -89,6 +89,13 @@
                                             <button type="submit" class="btn btn-sm btn-outline-danger rounded-3">İptal</button>
                                         </form>
                                     }
+                                    @if (r.Durum != RandevuDurumu.Tamamlandi)
+                                    {
+                                        <form asp-action="RandevuSil" asp-route-id="@r.Id" method="post" class="d-inline"
+                                              onsubmit="return confirm('Bu randevu kalıcı olarak silinecek. Emin misiniz?');">
+                                            <button type="submit" class="btn btn-sm btn-danger rounded-3">Sil</button>
+                                        </form>
+                                    }
                                     else
                                     {
                                         <span class="text-muted small">-</span>

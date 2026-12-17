@@ -428,5 +428,22 @@ namespace VeterinerKlinigiSistemi.Controllers
             }
             return RedirectToAction(nameof(Randevular));
         }
+
+        // Tamamlanan randevular muayene geçmişi ve ciro kaydı olduğu için silinemez
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RandevuSil(int id)
+        {
+            var randevu = await _context.Randevular.FirstOrDefaultAsync(r => r.Id == id);
+            if (randevu == null) return NotFound();
+
+            if (randevu.Durum != RandevuDurumu.Tamamlandi)
+            {
+                _context.Randevular.Remove(randevu);
+                await _context.SaveChangesAsync();
+                TempData["Basari"] = "Randevu silindi.";
+            }
+            return RedirectToAction(nameof(Randevular));
+        }
     }
 }
