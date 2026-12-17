@@ -1,4 +1,4 @@
-# 🐾 Merkez Veteriner Kliniği — Randevu ve Hasta Takip Sistemi
+#  Merkez Veteriner Kliniği — Randevu ve Hasta Takip Sistemi
 
 **Öğrenci:** Fatma Zehra Şahin  
 **Öğrenci Numarası:** B241200037  
