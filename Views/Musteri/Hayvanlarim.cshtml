@@ -55,11 +55,11 @@ else
                 <div class="card border-0 shadow-sm h-100 rounded-4 overflow-hidden">
                     @if (!string.IsNullOrEmpty(item.FotografUrl))
                     {
-                        <img src="@item.FotografUrl" class="card-img-top" alt="@item.Ad" style="height: 210px; object-fit: cover;" />
+                        <img src="@item.FotografUrl" class="card-img-top" alt="@item.Ad" style="height: 260px; object-fit: cover; object-position: center 18%;" />
                     }
                     else
                     {
-                        <div class="bg-success-subtle text-success d-flex flex-column justify-content-center align-items-center" style="height: 210px;">
+                        <div class="bg-success-subtle text-success d-flex flex-column justify-content-center align-items-center" style="height: 260px;">
                             <i class="bi bi-heart-pulse display-3"></i>
                             <span class="small mt-2 fw-semibold">@item.Tur</span>
                         </div>
