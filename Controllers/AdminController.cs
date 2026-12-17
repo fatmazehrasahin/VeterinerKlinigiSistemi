@@ -194,6 +194,8 @@ namespace VeterinerKlinigiSistemi.Controllers
             "Küçük Hayvan Hekimliği",
             "Egzotik Hayvan ve İç Hastalıkları",
             "Cerrahi ve Ortopedi",
+            "Cerrahi",
+            "Küçük Hayvan ve Dermatoloji",
             "Dermatoloji",
             "Koruyucu Hekimlik ve Aşılama",
             "Diş ve Ağız Sağlığı"

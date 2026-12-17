@@ -69,6 +69,7 @@ namespace VeterinerKlinigiSistemi.Controllers
 
             hayvan.SahipId = userId;
             ModelState.Remove(nameof(hayvan.SahipId));
+            FotografiDogrula(fotografDosyasi);
 
             if (ModelState.IsValid)
             {
@@ -110,6 +111,7 @@ namespace VeterinerKlinigiSistemi.Controllers
             if (hayvan == null) return NotFound();
 
             ModelState.Remove(nameof(formModel.SahipId));
+            FotografiDogrula(fotografDosyasi);
 
             if (ModelState.IsValid)
             {
@@ -175,6 +177,17 @@ namespace VeterinerKlinigiSistemi.Controllers
             return View(hayvan);
         }
 
+        // Yalnızca resim dosyalarına ve en fazla 5 MB'a izin verir
+        private void FotografiDogrula(IFormFile? dosya)
+        {
+            if (dosya == null || dosya.Length == 0) return;
+
+            string[] izinliUzantilar = { ".jpg", ".jpeg", ".png", ".webp" };
+            if (!izinliUzantilar.Contains(Path.GetExtension(dosya.FileName).ToLowerInvariant()))
+                ModelState.AddModelError(string.Empty, "Fotoğraf yalnızca JPG, PNG veya WEBP olabilir.");
+            else if (dosya.Length > 5 * 1024 * 1024)
+                ModelState.AddModelError(string.Empty, "Fotoğraf en fazla 5 MB olabilir.");
+        }
         private async Task<string> FotografKaydetAsync(IFormFile dosya)
         {
             var klasor = Path.Combine(_env.WebRootPath, "uploads", "pets");
