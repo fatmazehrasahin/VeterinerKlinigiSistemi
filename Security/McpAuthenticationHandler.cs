@@ -7,9 +7,13 @@ using VeterinerKlinigiSistemi.Models;
 
 namespace VeterinerKlinigiSistemi.Security
 {
+    // MCP istemcisini e-posta ve şifre başlıklarıyla doğrular
     public class McpAuthenticationHandler : AuthenticationHandler<AuthenticationSchemeOptions>
     {
         public const string SchemeName = "McpHeaderAuth";
+        private const string KullaniciBasligi = "X-Mcp-User";
+        private const string SifreBasligi = "X-Mcp-Password";
+
         private readonly UserManager<ApplicationUser> _userManager;
 
         public McpAuthenticationHandler(
@@ -24,36 +28,21 @@ namespace VeterinerKlinigiSistemi.Security
 
         protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
         {
-            // İstemci 'Authorization: Bearer <email>' veya 'X-Mcp-User: <email>' başlığı gönderebilir
-            string? kimlikDegeri = null;
+            var email = Request.Headers[KullaniciBasligi].ToString().Trim();
+            var sifre = Request.Headers[SifreBasligi].ToString();
 
-            if (Request.Headers.TryGetValue("Authorization", out var authHeader))
+            if (string.IsNullOrEmpty(email) || string.IsNullOrEmpty(sifre))
             {
-                var deger = authHeader.ToString();
-                if (deger.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
-                {
-                    kimlikDegeri = deger["Bearer ".Length..].Trim();
-                }
+                return AuthenticateResult.Fail($"{KullaniciBasligi} ve {SifreBasligi} başlıkları zorunludur.");
             }
 
-            if (string.IsNullOrWhiteSpace(kimlikDegeri) &&
-                Request.Headers.TryGetValue("X-Mcp-User", out var customHeader))
+            // Hangisinin yanlış olduğu belli olmasın diye iki durumda da aynı mesaj döner
+            var kullanici = await _userManager.FindByEmailAsync(email);
+            if (kullanici == null || !await _userManager.CheckPasswordAsync(kullanici, sifre))
             {
-                kimlikDegeri = customHeader.ToString().Trim();
+                return AuthenticateResult.Fail("E-posta veya şifre hatalı.");
             }
 
-            if (string.IsNullOrWhiteSpace(kimlikDegeri))
-            {
-                return AuthenticateResult.Fail("MCP yetkilendirme başlığı (Authorization: Bearer <email> veya X-Mcp-User) eksik.");
-            }
-
-            var kullanici = await _userManager.FindByEmailAsync(kimlikDegeri);
-            if (kullanici == null)
-            {
-                return AuthenticateResult.Fail("Geçersiz MCP kullanıcı kimliği.");
-            }
-
-            var roller = await _userManager.GetRolesAsync(kullanici);
             var claims = new List<Claim>
             {
                 new Claim(ClaimTypes.NameIdentifier, kullanici.Id),
@@ -61,14 +50,13 @@ namespace VeterinerKlinigiSistemi.Security
                 new Claim(ClaimTypes.Email, kullanici.Email ?? "")
             };
 
-            foreach (var rol in roller)
+            foreach (var rol in await _userManager.GetRolesAsync(kullanici))
             {
                 claims.Add(new Claim(ClaimTypes.Role, rol));
             }
 
             var identity = new ClaimsIdentity(claims, SchemeName);
-            var principal = new ClaimsPrincipal(identity);
-            var ticket = new AuthenticationTicket(principal, SchemeName);
+            var ticket = new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName);
 
             return AuthenticateResult.Success(ticket);
         }
