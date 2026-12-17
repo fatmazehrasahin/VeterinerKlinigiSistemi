@@ -16,5 +16,8 @@ namespace VeterinerKlinigiSistemi.Services
 
         // 4. Randevu oluşturma (Çakışma, mesai ve sahiplik kurallarıyla)
         Task<RandevuIslemSonucDto> RandevuOlusturAsync(RandevuOlusturIstekDto istek, string musteriId);
+
+        // 5. Bekleyen randevuyu güncelleme (RandevuOlusturAsync ile aynı kurallar)
+        Task<RandevuIslemSonucDto> RandevuGuncelleAsync(int randevuId, RandevuOlusturIstekDto istek, string musteriId);
     }
 }
