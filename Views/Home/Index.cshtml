@@ -1,148 +1,167 @@
-﻿@{
+﻿@model VeterinerKlinigiSistemi.ViewModels.AnaSayfaViewModel
+@{
     ViewData["Title"] = "Ana Sayfa";
     var girisYapildi = User.Identity?.IsAuthenticated == true;
     var adminMi = User.IsInRole("Admin");
-    var hedefController = !girisYapildi ? "Account" : (adminMi ? "Admin" : "Musteri");
-    var hedefAction = !girisYapildi ? "Login" : (adminMi ? "Index" : "RandevuAl");
+    var veterinerMi = User.IsInRole("Veteriner");
+
+    // Büyük butonun hedefi role göre değişir
+    var hedefController = !girisYapildi ? "Account" : adminMi ? "Admin" : veterinerMi ? "VeterinerPanel" : "Musteri";
+    var hedefAction = !girisYapildi ? "Register" : (adminMi || veterinerMi) ? "Index" : "RandevuAl";
+    var hedefYazi = !girisYapildi ? "Ücretsiz Kayıt Ol" : adminMi ? "Yönetim Paneline Git" : veterinerMi ? "Hekim Paneline Git" : "Hemen Randevu Al";
+
+    // Hizmet adına göre ikon
+    string HizmetIkonu(string ad)
+    {
+        var k = ad.ToLower(new System.Globalization.CultureInfo("tr-TR"));
+        if (k.Contains("muayene")) return "bi-clipboard2-pulse";
+        if (k.Contains("aşı")) return "bi-shield-plus";
+        if (k.Contains("parazit")) return "bi-bug";
+        if (k.Contains("röntgen")) return "bi-file-medical";
+        if (k.Contains("operasyon") || k.Contains("kısır")) return "bi-bandaid";
+        if (k.Contains("diş")) return "bi-emoji-smile";
+        if (k.Contains("tıraş")) return "bi-scissors";
+        if (k.Contains("bakım")) return "bi-droplet";
+        return "bi-heart-pulse";
+    }
+
+    // "Uzm. Vet. Hek. Selin Yılmaz" -> "SY"
+    string BasHarfler(string adSoyad) => string.Concat(adSoyad
+        .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+        .Where(p => !p.EndsWith('.'))
+        .Take(2)
+        .Select(p => p[0]));
 }
 
 <style>
-    @@keyframes floatSlow {
-        0%, 100% {
-            transform: translateY(0px);
-        }
-
-        50% {
-            transform: translateY(-8px);
-        }
+    .hero {
+        position: relative;
+        overflow: hidden;
+        min-height: 500px;
+        background: linear-gradient(180deg, #dff3ea 0%, #f3faf2 78%, #cfe9d3 78.2%, #bfe0c5 100%);
     }
 
-    .pet-hero-float {
-        animation: floatSlow 3.5s ease-in-out infinite;
+    .hero-yazi {
+        position: relative;
+        z-index: 1;
+        max-width: 480px;
     }
 
-    .feature-card-link {
-        text-decoration: none;
-        color: inherit;
-        display: block;
-        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    .hero-resim {
+        position: absolute;
+        right: 1rem;
+        bottom: 0.75rem;
+        width: 56%;
+        max-width: 700px;
     }
 
-        .feature-card-link:hover {
-            transform: translateY(-5px);
-            color: inherit;
+    .hekim-harf {
+        width: 64px;
+        height: 64px;
+    }
+
+    @@media (max-width: 991.98px) {
+        .hero-yazi {
+            max-width: none;
         }
 
-            .feature-card-link:hover .card {
-                box-shadow: 0 .5rem 1.25rem rgba(25, 135, 84, 0.15) !important;
-            }
+        .hero-resim {
+            position: static;
+            display: block;
+            width: 100%;
+            margin: 1.5rem auto 0;
+        }
+    }
 </style>
 
-<div class="p-5 mb-4 bg-white rounded-4 shadow-sm border-0">
-    <div class="row align-items-center">
-        <div class="col-lg-7">
-            <span class="badge bg-success bg-opacity-10 text-success px-3 py-2 rounded-pill mb-3 fw-semibold">
-                <i class="bi bi-shield-check me-1"></i> 2 Şubeli Modern Veteriner Sağlık Portalı
-            </span>
-            <h1 class="display-5 fw-bold text-dark mb-3">
-                Minik Dostlarınız İçin <span class="text-success">Güvenilir</span> ve Hızlı Sağlık Takibi
-            </h1>
-            <p class="lead text-muted mb-4">
-                Serdivan ve Gebze şubelerimizde uzman veteriner hekimlerimizle online randevu alın,
-                evcil hayvanlarınızın aşı takvimini ve muayene geçmişini tek yerden yönetin.
-            </p>
-            <div class="d-flex flex-wrap gap-2">
-                @if (girisYapildi)
-                {
-                    <a asp-controller="@hedefController" asp-action="@hedefAction" class="btn btn-success btn-lg rounded-3 px-4">
-                        <i class="bi bi-calendar-plus me-2"></i>@(adminMi ? "Yönetim Paneline Git" : "Hemen Randevu Al")
-                    </a>
-                }
-                else
-                {
-                    <a asp-controller="Account" asp-action="Register" class="btn btn-success btn-lg rounded-3 px-4">
-                        <i class="bi bi-person-plus me-2"></i>Ücretsiz Kayıt Ol
-                    </a>
-                    <a asp-controller="Account" asp-action="Login" class="btn btn-outline-secondary btn-lg rounded-3 px-4">
-                        <i class="bi bi-box-arrow-in-right me-2"></i>Giriş Yap
-                    </a>
-                }
-            </div>
-        </div>
-        <div class="col-lg-5 text-center mt-4 mt-lg-0">
-            <div class="bg-success bg-opacity-10 rounded-4 p-4 p-lg-5 position-relative overflow-hidden">
-                <div class="pet-hero-float d-inline-block">
-                    <svg width="150" height="150" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <circle cx="80" cy="80" r="72" fill="#FFFFFF" />
-                        <path d="M44 66L38 34L66 50Z" fill="#198754" />
-                        <path d="M116 66L122 34L94 50Z" fill="#198754" />
-                        <path d="M47 61L43 41L61 52Z" fill="#A3CFBB" />
-                        <path d="M113 61L117 41L99 52Z" fill="#A3CFBB" />
-                        <ellipse cx="80" cy="84" rx="42" ry="36" fill="#198754" />
-                        <circle cx="65" cy="79" r="5.5" fill="#FFFFFF" />
-                        <circle cx="95" cy="79" r="5.5" fill="#FFFFFF" />
-                        <circle cx="66.5" cy="78" r="2.5" fill="#212529" />
-                        <circle cx="96.5" cy="78" r="2.5" fill="#212529" />
-                        <path d="M76 89H84L80 94Z" fill="#FFC107" />
-                        <path d="M72 97C75 101 78 99 80 95C82 99 85 101 88 97" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" />
-                        <line x1="34" y1="84" x2="50" y2="86" stroke="#A3CFBB" stroke-width="2" stroke-linecap="round" />
-                        <line x1="34" y1="92" x2="50" y2="91" stroke="#A3CFBB" stroke-width="2" stroke-linecap="round" />
-                        <line x1="110" y1="86" x2="126" y2="84" stroke="#A3CFBB" stroke-width="2" stroke-linecap="round" />
-                        <line x1="110" y1="91" x2="126" y2="92" stroke="#A3CFBB" stroke-width="2" stroke-linecap="round" />
-                        <circle cx="122" cy="118" r="18" fill="#FFC107" />
-                        <path d="M122 126C122 126 113 120 113 114.5C113 111.8 115.1 110 117.5 110C119.3 110 121 111.1 122 112.6C123 111.1 124.7 110 126.5 110C128.9 110 131 111.8 131 114.5C131 120 122 126 122 126Z" fill="#FFFFFF" />
-                    </svg>
-                </div>
-                <h5 class="fw-bold mt-3 text-dark">7/24 Dijital Aşı Karnesi</h5>
-                <p class="text-muted small mb-0">Kedi, köpek, kuş ve tüm egzotik dostlarınız için eksiksiz kayıt.</p>
-            </div>
+<!-- Karşılama -->
+<section class="hero rounded-4 shadow-sm p-4 p-lg-5 mb-5">
+    <div class="hero-yazi">
+        <h1 class="display-4 fw-bold text-dark mb-3">
+            Küçük patiler,<br /><span class="text-success">büyük özen.</span>
+        </h1>
+        <p class="lead text-body mb-4">
+            Gebze ve Serdivan şubelerimizde hekiminizi seçin, randevunuzu alın;
+            aşı takvimi ve muayene notları hep elinizin altında olsun.
+        </p>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-controller="@hedefController" asp-action="@hedefAction" class="btn btn-success btn-lg rounded-3 px-4">@hedefYazi</a>
+            @if (!girisYapildi)
+            {
+                <a asp-controller="Account" asp-action="Login" class="btn btn-light btn-lg rounded-3 px-4">Giriş Yap</a>
+            }
         </div>
     </div>
-</div>
+    <img src="~/images/hero-hayvanlar.svg" class="hero-resim" alt="Yan yana oturan kedi, köpek, tavşan, kuş, hamster ve kaplumbağa" />
+</section>
 
-<div class="row g-4">
-    <div class="col-md-4">
-        <a asp-controller="@hedefController" asp-action="@hedefAction" class="feature-card-link h-100">
-            <div class="card h-100 border-0 shadow-sm rounded-4 p-3">
-                <div class="card-body d-flex flex-column">
-                    <div class="text-success fs-2 mb-2"><i class="bi bi-geo-alt-fill"></i></div>
-                    <h5 class="fw-bold">Çoklu Şube Desteği</h5>
-                    <p class="text-muted small mb-3">Serdivan Şube ve Gebze Şubemizdeki uygun hekimleri anında görüntüleyin.</p>
-                    <span class="text-success small fw-semibold mt-auto">
-                        Hekimleri İncele <i class="bi bi-arrow-right ms-1"></i>
-                    </span>
+<!-- Hizmetler -->
+<section id="hizmetler" class="mb-5">
+    <h2 class="fw-bold mb-1">Hizmetlerimiz</h2>
+    <p class="text-muted mb-4">Süre ve ücretler tüm şubelerimizde aynıdır.</p>
+    <div class="row g-3">
+        @foreach (var h in Model.Hizmetler)
+        {
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 border-0 shadow-sm rounded-4">
+                    <div class="card-body d-flex gap-3 p-4">
+                        <i class="bi @HizmetIkonu(h.Ad) text-success fs-2 lh-1"></i>
+                        <div>
+                            <h3 class="h6 fw-bold mb-1">@h.Ad</h3>
+                            <p class="text-muted small mb-2">@h.Aciklama</p>
+                            <span class="fw-semibold text-success">@h.Ucret.ToString("N0") ₺</span>
+                            <span class="text-muted small ms-2">@h.SureDakika dk</span>
+                        </div>
+                    </div>
                 </div>
             </div>
-        </a>
+        }
     </div>
-    <div class="col-md-4">
-        <a asp-controller="@hedefController" asp-action="@hedefAction" class="feature-card-link h-100">
-            <div class="card h-100 border-0 shadow-sm rounded-4 p-3">
-                <div class="card-body d-flex flex-column">
-                    <div class="text-primary fs-2 mb-2"><i class="bi bi-calendar2-check-fill"></i></div>
-                    <h5 class="fw-bold">Akıllı Randevu Sistemi</h5>
-                    <p class="text-muted small mb-3">Hizmet türüne ve hekim mesai saatlerine göre çakışmasız randevu planlayın.</p>
-                    <span class="text-primary small fw-semibold mt-auto">
-                        Randevu Planla <i class="bi bi-arrow-right ms-1"></i>
-                    </span>
+</section>
+
+<!-- Hekimler -->
+<section id="hekimler" class="mb-5">
+    <h2 class="fw-bold mb-1">Veteriner hekimlerimiz</h2>
+    <p class="text-muted mb-4">Randevu alırken dilediğiniz hekimi seçebilirsiniz.</p>
+    <div class="row g-3">
+        @foreach (var v in Model.Hekimler)
+        {
+            <div class="col-md-6 col-xl-3">
+                <div class="card h-100 border-0 shadow-sm rounded-4">
+                    <div class="card-body p-4">
+                        <div class="hekim-harf rounded-circle bg-success text-white fw-bold fs-5 d-flex align-items-center justify-content-center mb-3" aria-hidden="true">@BasHarfler(v.AdSoyad)</div>
+                        <h3 class="h6 fw-bold mb-1">@v.AdSoyad</h3>
+                        <p class="text-success small fw-semibold mb-3">@v.UzmanlikAlani</p>
+                        <ul class="list-unstyled text-muted small mb-0">
+                            <li class="mb-1"><i class="bi bi-geo-alt me-1"></i>@v.KlinikAdi</li>
+                            <li class="mb-1"><i class="bi bi-calendar3 me-1"></i>@v.CalismaGunleri</li>
+                            <li><i class="bi bi-clock me-1"></i>@v.MesaiSaatleri</li>
+                        </ul>
+                    </div>
                 </div>
             </div>
-        </a>
+        }
     </div>
-    <div class="col-md-4">
-        <a asp-controller="@hedefController"
-           asp-action="@(!girisYapildi ? "Login" : (adminMi ? "Index" : "Hayvanlarim"))"
-           class="feature-card-link h-100">
-            <div class="card h-100 border-0 shadow-sm rounded-4 p-3">
-                <div class="card-body d-flex flex-column">
-                    <div class="text-warning fs-2 mb-2"><i class="bi bi-eyedropper"></i></div>
-                    <h5 class="fw-bold">Aşı ve Muayene Geçmişi</h5>
-                    <p class="text-muted small mb-3">Yapılan tüm aşıları, sonraki doz tarihlerini ve hekim notlarını dijital ortamda saklayın.</p>
-                    <span class="text-warning small fw-semibold mt-auto">
-                        Kayıtları Görüntüle <i class="bi bi-arrow-right ms-1"></i>
-                    </span>
+</section>
+
+<!-- Şubeler -->
+<section id="subeler" class="mb-5">
+    <h2 class="fw-bold mb-4">Şubelerimiz</h2>
+    <div class="row g-3">
+        @foreach (var k in Model.Klinikler)
+        {
+            <div class="col-md-6">
+                <div class="card h-100 border-0 shadow-sm rounded-4">
+                    <div class="card-body p-4">
+                        <h3 class="h5 fw-bold mb-3">@k.Ad</h3>
+                        <ul class="list-unstyled text-muted mb-0">
+                            <li class="mb-1"><i class="bi bi-geo-alt me-2"></i>@k.Adres</li>
+                            <li class="mb-1"><i class="bi bi-telephone me-2"></i>@k.Telefon</li>
+                            <li><i class="bi bi-clock me-2"></i>@k.CalismaSaatleri</li>
+                        </ul>
+                    </div>
                 </div>
             </div>
-        </a>
+        }
     </div>
-</div>
+</section>

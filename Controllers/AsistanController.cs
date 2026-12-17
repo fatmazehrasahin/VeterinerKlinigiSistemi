@@ -29,6 +29,8 @@ namespace VeterinerKlinigiSistemi.Controllers
             public string Mesaj { get; set; } = string.Empty;
         }
 
+        // Giriş yapmayan ziyaretçiler de kullanabilir, ama yalnızca genel bilgileri görür
+        [AllowAnonymous]
         [HttpPost]
         public async Task<IActionResult> Sor([FromBody] AsistanMesajIstek istek)
         {
@@ -38,10 +40,7 @@ namespace VeterinerKlinigiSistemi.Controllers
             }
 
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (string.IsNullOrEmpty(userId))
-            {
-                return Unauthorized(new { cevap = "Oturum bilginiz doğrulanamadı." });
-            }
+            bool ziyaretci = string.IsNullOrEmpty(userId);
 
             var trCulture = new CultureInfo("tr-TR");
             bool isAdmin = User.IsInRole("Admin");
@@ -51,11 +50,25 @@ namespace VeterinerKlinigiSistemi.Controllers
             string hamMesaj = istek.Mesaj.Trim();
             string kucukMesaj = hamMesaj.ToLower(trCulture);
 
+            // 0. ZİYARETÇİ: Kişisel konular giriş ister; hizmet, hekim ve uygun saat soruları herkese açıktır
+            if (ziyaretci && !ZiyaretciSorabilirMi(kucukMesaj))
+            {
+                return Json(new
+                {
+                    cevap = "Merhaba! Ben **Klinik Asistanı** 🐾\n" +
+                            "Randevu almak, aşı takvimini ve hayvanlarınızı görmek için **giriş yapmanız** gerekiyor.\n\n" +
+                            "Giriş yapmadan şunları sorabilirsiniz:\n" +
+                            "[SECENEK:Hizmetler ve ücretler]\n" +
+                            "[SECENEK:Hangi şubede hangi veteriner var?]\n" +
+                            "[SECENEK:Yarın uygun saatler]"
+                });
+            }
+
             // 1. PERSONEL (ADMIN / VETERİNER) İÇİN BEKLEYEN RANDEVULARI LİSTELEME VE ONAYLAMA / REDDETME
             if (yetkiliPersonel && (kucukMesaj.Contains("bekleyen") || kucukMesaj.Contains("onay bekleyen") || kucukMesaj.Contains("randevu onayla") || kucukMesaj.Contains("randevu reddet")))
             {
                 // Tek tıkla onaylama veya reddetme komutu geldiyse
-                var islemMatch = Regex.Match(kucukMesaj, @"randevu\s+(onayla|reddet)\s*#?\s*(\d+)");
+                var islemMatch = Regex.Match(kucukMesaj, @"randevu\s+(onayla|reddet)\s*#?\s*(\d{1,9})");
                 if (islemMatch.Success)
                 {
                     string eylem = islemMatch.Groups[1].Value;
@@ -79,7 +92,7 @@ namespace VeterinerKlinigiSistemi.Controllers
 
                     if (hedefRandevu.Durum != RandevuDurumu.Beklemede)
                     {
-                        return Json(new { cevap = $"⚠️ #{rId} numaralı randevu zaten **{hedefRandevu.Durum}** durumunda." });
+                        return Json(new { cevap = $"⚠️ #{rId} numaralı randevu zaten **{DurumAdi(hedefRandevu.Durum)}** durumunda." });
                     }
 
                     if (eylem == "onayla")
@@ -140,13 +153,13 @@ namespace VeterinerKlinigiSistemi.Controllers
             // 2. MÜŞTERİ RANDEVU İPTALİ VE RANDEVULARIMI GÖRME (Yalnızca 'Beklemede' olanlar iptal edilebilir)
             if (kucukMesaj.Contains("randevu iptal") || kucukMesaj.Contains("randevumu iptal") || kucukMesaj.Contains("randevularım"))
             {
-                var iptalIdMatch = Regex.Match(kucukMesaj, @"iptal\s*#?\s*(\d+)");
+                var iptalIdMatch = Regex.Match(kucukMesaj, @"iptal\s*#?\s*(\d{1,9})");
                 if (iptalIdMatch.Success)
                 {
                     int rId = int.Parse(iptalIdMatch.Groups[1].Value);
                     var randevu = await _context.Randevular
                         .Include(r => r.EvcilHayvan)
-                        .FirstOrDefaultAsync(r => r.Id == rId && (yetkiliPersonel || r.MusteriId == userId));
+                        .FirstOrDefaultAsync(r => r.Id == rId && (isAdmin || r.MusteriId == userId || (isVet && r.Veteriner!.ApplicationUserId == userId)));
 
                     if (randevu == null)
                     {
@@ -157,8 +170,13 @@ namespace VeterinerKlinigiSistemi.Controllers
                     {
                         return Json(new
                         {
-                            cevap = $"🔒 **İptal Engeli:** #{rId} numaralı randevunuz klinik tarafından **{randevu.Durum}** durumuna getirildiği için müşteri tarafından iptal edilemez. Değişiklik için lütfen klinik ile iletişime geçiniz."
+                            cevap = $"🔒 **İptal Engeli:** #{rId} numaralı randevunuz klinik tarafından **{DurumAdi(randevu.Durum)}** durumuna getirildiği için müşteri tarafından iptal edilemez. Değişiklik için lütfen klinik ile iletişime geçiniz."
                         });
+                    }
+
+                    if (randevu.Durum == RandevuDurumu.Tamamlandi || randevu.Durum == RandevuDurumu.IptalEdildi)
+                    {
+                        return Json(new { cevap = $"⚠️ #{rId} numaralı randevu zaten **{DurumAdi(randevu.Durum)}** durumunda, iptal edilemez." });
                     }
 
                     randevu.Durum = RandevuDurumu.IptalEdildi;
@@ -186,7 +204,7 @@ namespace VeterinerKlinigiSistemi.Controllers
                 foreach (var r in randevularim)
                 {
                     sbRand.AppendLine($"\n• **#{r.Id} - {r.EvcilHayvan?.Ad}** ({r.Hizmet?.Ad})");
-                    sbRand.AppendLine($"  {r.Veteriner?.AdSoyad} • {r.RandevuTarihi:dd.MM.yyyy HH:mm} • Durum: **{r.Durum}**");
+                    sbRand.AppendLine($"  {r.Veteriner?.AdSoyad} • {r.RandevuTarihi:dd.MM.yyyy HH:mm} • Durum: **{DurumAdi(r.Durum)}**");
                     if (r.Durum == RandevuDurumu.Beklemede)
                     {
                         sbRand.AppendLine($"[SECENEK:randevu iptal #{r.Id}]");
@@ -232,8 +250,8 @@ namespace VeterinerKlinigiSistemi.Controllers
                     return parcalar.Any(p => p.Length >= 3 && kucukMesaj.Contains(p));
                 });
 
-                var secilenHizmet = hizmetler.FirstOrDefault(hz => kucukMesaj.Contains(hz.Ad.ToLower(trCulture)))
-                                    ?? hizmetler.FirstOrDefault();
+                // Hizmet yazılmadıysa varsayılan seçilmez, kullanıcıya sorulur
+                var secilenHizmet = MesajdakiHizmetiBul(hizmetler, kucukMesaj, trCulture);
 
                 DateTime? secilenTarih = null;
                 string tarihsizMesaj = hamMesaj;
@@ -271,22 +289,35 @@ namespace VeterinerKlinigiSistemi.Controllers
 
                 if (secilenHayvan == null || secilenHekim == null || secilenHizmet == null || secilenTarih == null || secilenSaat == null)
                 {
-                    var ornekHayvan = secilenHayvan?.Ad ?? hayvanlar.First().Ad;
-                    var ornekHekim = secilenHekim?.AdSoyad.Replace("Uzm. Vet. Hek. ", "").Replace("Vet. Hek. ", "")
-                                     ?? hekimler.FirstOrDefault()?.AdSoyad.Replace("Uzm. Vet. Hek. ", "").Replace("Vet. Hek. ", "")
-                                     ?? "Selin Yılmaz";
-                    var ornekTarih = (secilenTarih ?? DateTime.Today.AddDays(2)).ToString("dd.MM.yyyy");
-                    var ornekSaat = secilenSaat.HasValue ? $"{secilenSaat.Value.Hours:D2}:{secilenSaat.Value.Minutes:D2}" : "10:00";
-
                     var sbEksik = new StringBuilder();
-                    sbEksik.AppendLine("🗓️ Randevu oluşturmak için hiçbir ID bilmenize gerek yok! Hayvan adını, hekim adını, tarih ve saati yazmanız yeterli.");
-                    sbEksik.AppendLine("\nAşağıdaki hazır şablonlardan birine tıklayarak hemen deneyebilirsiniz:");
-                    sbEksik.AppendLine($"[SECENEK:{ornekHekim} için {ornekTarih} saat {ornekSaat} {ornekHayvan} adına randevu oluştur]");
 
-                    if (hayvanlar.Count > 1)
+                    // Yalnızca hizmet eksikse hekimin verdiği hizmetler buton olarak sunulur
+                    if (secilenHizmet == null && secilenHayvan != null && secilenHekim != null && secilenTarih != null && secilenSaat != null)
                     {
-                        var ikinciHayvan = hayvanlar[1].Ad;
-                        sbEksik.AppendLine($"[SECENEK:{ornekHekim} için {ornekTarih} saat 11:00 {ikinciHayvan} adına randevu oluştur]");
+                        sbEksik.AppendLine($"🩺 **{secilenHayvan.Ad}** için hangi hizmeti almak istersiniz?");
+                        foreach (var hizmetAdi in secilenHekim.SunduguHizmetler)
+                        {
+                            sbEksik.AppendLine($"[SECENEK:{RandevuKomutu(secilenHekim.AdSoyad, secilenTarih.Value, $"{secilenSaat:hh\\:mm}", secilenHayvan.Ad, hizmetAdi)}]");
+                        }
+                        return Json(new { cevap = sbEksik.ToString() });
+                    }
+
+                    var eksikler = new List<string>();
+                    if (secilenHayvan == null) eksikler.Add("evcil hayvan");
+                    if (secilenHekim == null) eksikler.Add("hekim");
+                    if (secilenHizmet == null) eksikler.Add("hizmet");
+                    if (secilenTarih == null) eksikler.Add("tarih (örn. 29.12.2026)");
+                    if (secilenSaat == null) eksikler.Add("saat (örn. 10:00)");
+
+                    sbEksik.AppendLine($"🗓️ Randevu için şu bilgiler eksik: **{string.Join(", ", eksikler)}**");
+
+                    var ornekHayvanlar = secilenHayvan != null ? new List<EvcilHayvan> { secilenHayvan } : hayvanlar.Take(2).ToList();
+                    var ornekler = await OrnekRandevuKomutlariAsync(ornekHayvanlar, secilenHizmet ?? hizmetler.FirstOrDefault(), secilenHekim?.Id);
+                    if (ornekler.Count > 0)
+                    {
+                        sbEksik.AppendLine("\nÖrnek komutlar (tıklarsanız randevu oluşturulur):");
+                        foreach (var ornek in ornekler)
+                            sbEksik.AppendLine($"[SECENEK:{ornek}]");
                     }
 
                     return Json(new { cevap = sbEksik.ToString() });
@@ -320,29 +351,34 @@ namespace VeterinerKlinigiSistemi.Controllers
             }
 
             // 4. EVCİL HAYVANLARIM VE HİZMETLER
-            if (kucukMesaj.Contains("hayvanlarım") || kucukMesaj.Contains("hizmetler") || kucukMesaj.Contains("neler var"))
+            if (kucukMesaj.Contains("hayvanlarım") || kucukMesaj.Contains("hizmet") || kucukMesaj.Contains("ücret") || kucukMesaj.Contains("fiyat") || kucukMesaj.Contains("neler var"))
             {
-                var hayvanSorgu = _context.EvcilHayvanlar.AsQueryable();
-                if (!yetkiliPersonel)
-                    hayvanSorgu = hayvanSorgu.Where(h => h.SahipId == userId);
+                var sb = new StringBuilder();
 
-                var hayvanlar = await hayvanSorgu
-                    .Select(h => new { h.Id, h.Ad, h.Tur, h.Irk })
-                    .ToListAsync();
+                if (!ziyaretci)
+                {
+                    var hayvanSorgu = _context.EvcilHayvanlar.AsQueryable();
+                    if (!yetkiliPersonel)
+                        hayvanSorgu = hayvanSorgu.Where(h => h.SahipId == userId);
+
+                    var hayvanlar = await hayvanSorgu
+                        .Select(h => new { h.Id, h.Ad, h.Tur, h.Irk })
+                        .ToListAsync();
+
+                    sb.AppendLine("🐾 **Kayıtlı Evcil Hayvanlar:**");
+                    if (hayvanlar.Count == 0)
+                        sb.AppendLine("- Henüz kayıtlı evcil hayvan bulunmuyor.");
+                    else
+                        foreach (var h in hayvanlar)
+                            sb.AppendLine($"- **{h.Ad}** ({h.Tur} - {h.Irk})");
+                    sb.AppendLine();
+                }
 
                 var hizmetler = await _context.Hizmetler
                     .Select(h => new { h.Id, h.Ad, h.SureDakika, h.Ucret })
                     .ToListAsync();
 
-                var sb = new StringBuilder();
-                sb.AppendLine("🐾 **Kayıtlı Evcil Hayvanlar:**");
-                if (hayvanlar.Count == 0)
-                    sb.AppendLine("- Henüz kayıtlı evcil hayvan bulunmuyor.");
-                else
-                    foreach (var h in hayvanlar)
-                        sb.AppendLine($"- **{h.Ad}** ({h.Tur} - {h.Irk})");
-
-                sb.AppendLine("\n🩺 **Klinik Hizmetlerimiz:**");
+                sb.AppendLine("🩺 **Klinik Hizmetlerimiz:**");
                 foreach (var hz in hizmetler)
                     sb.AppendLine($"- **{hz.Ad}** ({hz.SureDakika} dk • {hz.Ucret:0.##} ₺)");
 
@@ -350,7 +386,7 @@ namespace VeterinerKlinigiSistemi.Controllers
             }
 
             // 5. AŞI TAKVİMİ SORGULAMA
-            if (kucukMesaj.Contains("aşı") || kucukMesaj.Contains("asi") || kucukMesaj.Contains("takvim"))
+            if (!ziyaretci && (kucukMesaj.Contains("aşı") || kucukMesaj.Contains("asi") || kucukMesaj.Contains("takvim")))
             {
                 var hayvanSorgu = _context.EvcilHayvanlar.AsQueryable();
                 if (!yetkiliPersonel)
@@ -549,8 +585,71 @@ namespace VeterinerKlinigiSistemi.Controllers
                 cevap = "Merhaba! Aşağıdaki hazır komutlara tıklayabilir veya kendi sorunuzu yazabilirsiniz:\n" +
                         "[SECENEK:Hangi şubede hangi veteriner var?]\n" +
                         "[SECENEK:Randevularım]\n" +
-                        "[SECENEK:Mert Kaya için 15.12.2026 saat 10.00 Badem adına randevu oluştur]"
+                        "[SECENEK:Aşı takvimi]\n" +
+                        "[SECENEK:Randevu oluştur]"
             });
+        }
+
+        // ==================== YARDIMCI METOTLAR ====================
+        // Ziyaretçinin giriş yapmadan sorabileceği genel konular
+        private static bool ZiyaretciSorabilirMi(string kucukMesaj)
+        {
+            string[] kisiselKonular = { "hayvanlarım", "randevularım", "randevu al", "randevu oluştur", "randevu ver", "iptal" };
+            string[] genelKonular = { "hizmet", "ücret", "fiyat", "uygun", "müsait", "şube", "veteriner", "hekim", "doktor" };
+            return !kisiselKonular.Any(k => kucukMesaj.Contains(k)) && genelKonular.Any(k => kucukMesaj.Contains(k));
+        }
+
+        private static string DurumAdi(RandevuDurumu durum) => durum switch
+        {
+            RandevuDurumu.Beklemede => "Beklemede",
+            RandevuDurumu.Onaylandi => "Onaylandı",
+            RandevuDurumu.Tamamlandi => "Tamamlandı",
+            _ => "İptal Edildi"
+        };
+
+        // Asistanın anlayacağı örnek randevu cümlesini kurar
+        private static string RandevuKomutu(string hekim, DateTime tarih, string saat, string hayvan, string hizmet) =>
+            $"{hekim} ile {tarih:dd.MM.yyyy} saat {saat} {hayvan} adına {hizmet} için randevu oluştur";
+
+        // Önce hizmetin tam adını, bulamazsa adındaki bir kelimeyi arar ("röntgen", "kuduz" gibi).
+        // Birden fazla hizmet uyuyorsa tahmin yürütmez, null döner
+        private static Hizmet? MesajdakiHizmetiBul(List<Hizmet> hizmetler, string kucukMesaj, CultureInfo kultur)
+        {
+            var tamEslesen = hizmetler
+                .Where(h => kucukMesaj.Contains(h.Ad.ToLower(kultur)))
+                .OrderByDescending(h => h.Ad.Length)
+                .FirstOrDefault();
+            if (tamEslesen != null) return tamEslesen;
+
+            var mesajKelimeleri = kucukMesaj.Split(new[] { ' ', ',', '.', '/', '\'' }, StringSplitOptions.RemoveEmptyEntries);
+            var adaylar = hizmetler
+                .Where(h => h.Ad.ToLower(kultur)
+                    .Split(new[] { ' ', '/', '-' }, StringSplitOptions.RemoveEmptyEntries)
+                    .Any(k => k.Length >= 3 && mesajKelimeleri.Contains(k)))
+                .ToList();
+
+            return adaylar.Count == 1 ? adaylar[0] : null;
+        }
+
+        // Önümüzdeki iki hafta içinde gerçekten boş olan bir saatten örnek komutlar üretir
+        private async Task<List<string>> OrnekRandevuKomutlariAsync(List<EvcilHayvan> hayvanlar, Hizmet? hizmet, int? hekimId)
+        {
+            var komutlar = new List<string>();
+            if (hizmet == null) return komutlar;
+
+            for (int gun = 1; gun <= 14; gun++)
+            {
+                var tarih = DateTime.Today.AddDays(gun);
+                var uygunluklar = await _klinikServisi.UygunHekimVeSaatleriGetirAsync(tarih, hizmet.Id);
+                var uygun = uygunluklar.FirstOrDefault(u => hekimId == null || u.HekimId == hekimId);
+                if (uygun == null) continue;
+
+                foreach (var hayvan in hayvanlar)
+                    komutlar.Add(RandevuKomutu(uygun.HekimAdSoyad, tarih, uygun.UygunSaatler[0], hayvan.Ad, hizmet.Ad));
+                break;
+            }
+
+            return komutlar;
         }
     }
 }

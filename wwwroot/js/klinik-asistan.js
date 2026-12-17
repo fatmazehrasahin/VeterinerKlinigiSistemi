@@ -24,6 +24,8 @@ document.addEventListener("DOMContentLoaded", function () {
         var div = document.createElement("div");
         div.textContent = metin;
         return div.innerHTML
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;")
             .replace(/\[SECENEK:(.*?)\]/g, "<button type='button' class='btn btn-outline-success btn-sm rounded-3 text-start my-1 w-100 secenek-btn' data-komut='$1'>👉 $1</button>")
             .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
             .replace(/`(.*?)`/g, "<code class='bg-light px-1 rounded text-success'>$1</code>")
