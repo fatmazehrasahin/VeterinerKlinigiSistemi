@@ -70,7 +70,7 @@ namespace VeterinerKlinigiSistemi.Services
 
             foreach (var hekim in tumHekimler)
             {
-                if (!hekim.CalismaGunleri.Contains(gunAdi, StringComparison.OrdinalIgnoreCase))
+                if (!hekim.CalismaGunleri.Split(',', StringSplitOptions.TrimEntries).Contains(gunAdi, StringComparer.OrdinalIgnoreCase))
                     continue;
 
                 var hekimRandevulari = oGunRandevular.Where(r => r.VeterinerId == hekim.Id).ToList();
@@ -246,7 +246,7 @@ namespace VeterinerKlinigiSistemi.Services
 
             var turkceKultur = new CultureInfo("tr-TR");
             var secilenGunAdi = istek.RandevuTarihi.ToString("dddd", turkceKultur);
-            if (!veteriner.CalismaGunleri.Contains(secilenGunAdi, StringComparison.OrdinalIgnoreCase))
+            if (!veteriner.CalismaGunleri.Split(',', StringSplitOptions.TrimEntries).Contains(secilenGunAdi, StringComparer.OrdinalIgnoreCase))
                 return new RandevuIslemSonucDto { Basarili = false, Mesaj = $"{veteriner.AdSoyad} {secilenGunAdi} günleri çalışmamaktadır." };
 
             var baslangicSaati = istek.RandevuTarihi.TimeOfDay;

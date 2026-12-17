@@ -259,7 +259,7 @@ namespace VeterinerKlinigiSistemi.Controllers
                 // 3. Hekimin çalışma günü kontrolü
                 var turkceKultur = new CultureInfo("tr-TR");
                 var secilenGunAdi = randevu.RandevuTarihi.ToString("dddd", turkceKultur);
-                if (!veteriner.CalismaGunleri.Contains(secilenGunAdi, StringComparison.OrdinalIgnoreCase))
+                if (!veteriner.CalismaGunleri.Split(',', StringSplitOptions.TrimEntries).Contains(secilenGunAdi, StringComparer.OrdinalIgnoreCase))
                 {
                     ModelState.AddModelError(nameof(randevu.RandevuTarihi),
                         $"{veteriner.AdSoyad} {secilenGunAdi} günleri çalışmamaktadır. (Çalışma günleri: {veteriner.CalismaGunleri})");
@@ -437,7 +437,7 @@ namespace VeterinerKlinigiSistemi.Controllers
 
                 var turkceKultur = new CultureInfo("tr-TR");
                 var secilenGunAdi = randevu.RandevuTarihi.ToString("dddd", turkceKultur);
-                if (!veteriner.CalismaGunleri.Contains(secilenGunAdi, StringComparison.OrdinalIgnoreCase))
+                if (!veteriner.CalismaGunleri.Split(',', StringSplitOptions.TrimEntries).Contains(secilenGunAdi, StringComparer.OrdinalIgnoreCase))
                 {
                     ModelState.AddModelError(nameof(randevu.RandevuTarihi),
                         $"{veteriner.AdSoyad} {secilenGunAdi} günleri çalışmamaktadır. (Çalışma günleri: {veteriner.CalismaGunleri})");
