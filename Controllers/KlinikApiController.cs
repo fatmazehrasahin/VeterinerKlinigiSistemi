@@ -1,4 +1,6 @@
 ﻿using System.Globalization;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinigiSistemi.Data;
@@ -7,6 +9,8 @@ using VeterinerKlinigiSistemi.Services;
 
 namespace VeterinerKlinigiSistemi.Controllers
 {
+    // Varsayılan olarak tüm uçlar giriş ister; herkese açık olanlar [AllowAnonymous] ile belirtilir
+    [Authorize]
     [ApiController]
     [Route("api/klinik")]
     public class KlinikApiController : ControllerBase
@@ -20,7 +24,12 @@ namespace VeterinerKlinigiSistemi.Controllers
             _context = context;
         }
 
-        // 1. TÜM HEKİMLERİ LİSTELE (DTO + 200 OK)
+        // Giriş yapan kullanıcının Id'si ve personel (Admin / Veteriner) olup olmadığı
+        private string? KullaniciId => User.FindFirstValue(ClaimTypes.NameIdentifier);
+        private bool PersonelMi => User.IsInRole("Admin") || User.IsInRole("Veteriner");
+
+        // 1. TÜM HEKİMLERİ LİSTELE (Herkese açık, DTO + 200 OK)
+        [AllowAnonymous]
         [HttpGet("hekimler")]
         public async Task<ActionResult<List<HekimDto>>> GetHekimler()
         {
@@ -28,8 +37,9 @@ namespace VeterinerKlinigiSistemi.Controllers
             return Ok(hekimler);
         }
 
-        // 2. BELİRLİ TARİH VE HİZMET İÇİN UYGUN HEKİMLER VE BOŞ SAATLER (LINQ + DTO + 200 / 400)
-        // Örnek: /api/klinik/uygun-hekimler?tarih=2026-12-10&hizmetId=1
+        // 2. BELİRLİ TARİH VE HİZMET İÇİN UYGUN HEKİMLER VE BOŞ SAATLER (Herkese açık, LINQ + DTO + 200 / 400)
+        // Örnek: /api/klinik/uygun-hekimler?tarih=2026-12-28&hizmetId=1
+        [AllowAnonymous]
         [HttpGet("uygun-hekimler")]
         public async Task<ActionResult<List<HekimUygunlukDto>>> GetUygunHekimler(
             [FromQuery] string? tarih,
@@ -37,7 +47,7 @@ namespace VeterinerKlinigiSistemi.Controllers
         {
             if (string.IsNullOrWhiteSpace(tarih))
             {
-                return BadRequest(new { hata = "Lütfen 'tarih' parametresini yyyy-MM-dd formatında giriniz. (Örn: 2026-12-10)" });
+                return BadRequest(new { hata = "Lütfen 'tarih' parametresini yyyy-MM-dd formatında giriniz. (Örn: 2026-12-28)" });
             }
 
             if (!DateTime.TryParseExact(tarih, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var secilenTarih))
@@ -59,8 +69,9 @@ namespace VeterinerKlinigiSistemi.Controllers
             return Ok(uygunHekimler);
         }
 
-        // 3. HİZMET TÜRÜNE GÖRE RANDEVU SAYISI VE CİRO RAPORU (LINQ Gruplama + DTO + 200 OK)
+        // 3. HİZMET TÜRÜNE GÖRE RANDEVU SAYISI VE CİRO RAPORU (Yalnızca Admin, DTO + 200 / 401 / 403)
         // Örnek: /api/klinik/ciro-raporu
+        [Authorize(Roles = "Admin")]
         [HttpGet("ciro-raporu")]
         public async Task<ActionResult<GenelCiroRaporuDto>> GetCiroRaporu()
         {
@@ -68,7 +79,8 @@ namespace VeterinerKlinigiSistemi.Controllers
             return Ok(rapor);
         }
 
-        // 4. EVCİL HAYVANIN GEÇMİŞ VE YAKLAŞAN AŞILARI (LINQ Filtreleme + DTO + 200 / 400 / 404)
+        // 4. EVCİL HAYVANIN GEÇMİŞ VE YAKLAŞAN AŞILARI (DTO + 200 / 400 / 401 / 404)
+        // Üye yalnızca kendi hayvanını görebilir; Admin ve Veteriner hepsini görebilir
         // Örnek: /api/klinik/hayvanlar/1/asilar
         [HttpGet("hayvanlar/{hayvanId:int}/asilar")]
         public async Task<ActionResult<HayvanAsiGecmisiDto>> GetHayvanAsilari(int hayvanId)
@@ -78,7 +90,7 @@ namespace VeterinerKlinigiSistemi.Controllers
                 return BadRequest(new { hata = "Geçerli bir hayvan ID değeri giriniz." });
             }
 
-            var asiGecmisi = await _klinikServisi.HayvanAsiGecmisiGetirAsync(hayvanId);
+            var asiGecmisi = await _klinikServisi.HayvanAsiGecmisiGetirAsync(hayvanId, PersonelMi ? null : KullaniciId);
             if (asiGecmisi == null)
             {
                 return NotFound(new { hata = $"{hayvanId} numaralı evcil hayvan bulunamadı." });
@@ -87,7 +99,8 @@ namespace VeterinerKlinigiSistemi.Controllers
             return Ok(asiGecmisi);
         }
 
-        // 5. API ÜZERİNDEN YENİ RANDEVU OLUŞTURMA (DTO + 201 Created / 400 Bad Request / 404 Not Found)
+        // 5. API ÜZERİNDEN YENİ RANDEVU OLUŞTURMA (DTO + 201 / 400 / 401 / 404)
+        // Üye yalnızca kendi hayvanı için randevu oluşturabilir
         // POST: /api/klinik/randevular
         [HttpPost("randevular")]
         public async Task<ActionResult<RandevuIslemSonucDto>> PostRandevu([FromBody] RandevuOlusturIstekDto istek)
@@ -98,7 +111,7 @@ namespace VeterinerKlinigiSistemi.Controllers
             }
 
             var hayvan = await _context.EvcilHayvanlar.FirstOrDefaultAsync(h => h.Id == istek.EvcilHayvanId);
-            if (hayvan == null)
+            if (hayvan == null || (!PersonelMi && hayvan.SahipId != KullaniciId))
             {
                 return NotFound(new { hata = $"{istek.EvcilHayvanId} numaralı evcil hayvan bulunamadı." });
             }
