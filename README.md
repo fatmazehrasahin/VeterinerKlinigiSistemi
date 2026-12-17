@@ -107,6 +107,17 @@ Veritabanı Code First yaklaşımıyla, migration'lar üzerinden oluşturulur.
 
 Bir şubenin sunduğu hizmetler, o şubede çalışan hekimlerin verdiği hizmetlerdir.
 
+### Tablolar Arasındaki İlişkiler
+
+- **Üye ve evcil hayvan (bire çok):** Bir üyenin birden fazla evcil hayvanı olabilir, her hayvanın tek bir sahibi vardır (`SahipId`).
+- **Klinik ve veteriner (bire çok):** Bir şubede birden fazla hekim çalışabilir, her hekim tek bir şubeye bağlıdır (`KlinikId`).
+- **Veteriner ve hizmet (çoka çok):** Bir hekim birden fazla hizmet verebilir, bir hizmeti birden fazla hekim verebilir. Bu ilişki `HizmetVeteriner` ara tablosunda tutulur.
+- **Randevu:** Üyeyi, evcil hayvanı, hekimi ve hizmeti bir araya getiren tablodur. Bu dört tabloya yabancı anahtarla bağlıdır (`MusteriId`, `EvcilHayvanId`, `VeterinerId`, `HizmetId`).
+- **Evcil hayvan ve aşı kaydı (bire çok):** Bir hayvanın birden fazla aşı kaydı olabilir (`EvcilHayvanId`). Aşıyı uygulayan hekim de kayıtta tutulur (`UygulayanVeterinerId`).
+- **Veteriner ve kullanıcı hesabı:** Hekimin kendi paneline girebilmesi için hekim kaydı bir kullanıcı hesabına bağlanabilir (`ApplicationUserId`). Bu alan isteğe bağlıdır.
+
+Randevusu bulunan bir hayvan, hekim veya hizmet silinemez. Böylece geçmiş randevu kayıtları korunur.
+
 ### 3.1. ER Diyagramı
 
 ```mermaid
