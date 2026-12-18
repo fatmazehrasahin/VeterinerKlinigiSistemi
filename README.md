@@ -1,4 +1,4 @@
-#  Merkez Veteriner Kliniği — Randevu ve Hasta Takip Sistemi
+# Merkez Veteriner Kliniği — Randevu ve Hasta Takip Sistemi
 
 **Öğrenci:** Fatma Zehra Şahin  
 **Öğrenci Numarası:** B241200037  
@@ -73,6 +73,39 @@ Her sayfanın köşesinde açılan asistan penceresi **kural tabanlıdır**, yan
 | **Doğrulama** | İstemcide jQuery Validation, sunucuda Data Annotations ve `ModelState` |
 | **REST API** | `KlinikApiController`, DTO sınıfları |
 | **MCP** | `ModelContextProtocol.AspNetCore` 2.4.1, MCP Inspector |
+
+### MVC Yapısı
+
+Proje, Model-View-Controller düzenine göre klasörlere ayrılmıştır:
+
+| Klasör | Görevi |
+| :--- | :--- |
+| `Models` | Veritabanı tablolarına karşılık gelen sınıflar (`Klinik`, `Veteriner`, `Hizmet`, `EvcilHayvan`, `Randevu`, `AsiKaydi`, `ApplicationUser`) ve doğrulama kuralları |
+| `Views` | Kullanıcının gördüğü Razor sayfaları (`.cshtml`). Her controller'ın sayfaları kendi klasöründedir: `Home`, `Account`, `Musteri`, `VeterinerPanel`, `Admin`. Menü ve asistan penceresi gibi ortak parçalar `Shared` içindedir. |
+| `Controllers` | Gelen isteği karşılar, gerekli veriyi alır ve sonucu sayfaya veya API cevabına dönüştürür |
+| `ViewModels` | Yalnızca sayfaların ihtiyaç duyduğu veriler (giriş, kayıt ve ana sayfa) |
+| `DTOs` | REST API ve MCP cevaplarında entity yerine kullanılan sınıflar |
+| `Services` | Randevu kurallarının yazıldığı ortak servis (`IKlinikServisi`, `KlinikServisi`) |
+| `Data` | Veritabanı bağlamı (`ApplicationDbContext`), ilk kayıtları ekleyen `DbSeeder` ve Identity hata mesajlarının Türkçeleri (`TurkishIdentityErrorDescriber`) |
+| `Migrations` | Veritabanı yapısındaki değişiklikler |
+| `Mcp` | MCP araçları (`KlinikMcpAraclari`) |
+| `Security` | MCP istemcisinin kimlik doğrulaması (`McpAuthenticationHandler`) |
+| `wwwroot` | CSS, JavaScript, görseller, Bootstrap ve jQuery dosyaları, yüklenen hayvan fotoğrafları |
+| `docs/images` | Bu rapordaki ekran görüntüleri |
+
+Uygulamanın başlangıç ayarları `Program.cs`, veritabanı bağlantısı ise `appsettings.json` dosyasındadır.
+
+| Controller | Sorumluluğu |
+| :--- | :--- |
+| `HomeController` | Ana sayfa |
+| `AccountController` | Kayıt, giriş ve çıkış |
+| `MusteriController` | Üyenin evcil hayvanları ve randevuları |
+| `VeterinerPanelController` | Hekimin randevuları, muayene notu ve aşı kayıtları |
+| `AdminController` | Klinik, hizmet, hekim ve randevu yönetimi |
+| `AsistanController` | Klinik asistanı |
+| `KlinikApiController` | REST API uçları |
+
+Örneğin bir üye randevu formunu gönderdiğinde istek `MusteriController`'a gelir. Controller, kuralları kontrol etmesi için `KlinikServisi`'ni çağırır. Randevu uygunsa kaydedilir ve üye **Randevularım** sayfasına yönlendirilir, değilse form uyarı mesajıyla yeniden gösterilir.
 
 ### Ortak Servis Katmanı
 
@@ -440,3 +473,9 @@ Bilgiler `McpAuthenticationHandler` içinde ASP.NET Core Identity ile doğrulan�
 **`randevu_olustur`:**
 
 ![randevu_olustur aracının çağrılması](docs/images/mcp-randevu-olustur.png)
+
+### Kullanıcı Verisinin Korunması
+
+Üyeler yalnızca kendi hayvanlarının bilgisine ulaşabilir. Aşağıdaki görüntüde bir üye, başka bir üyeye ait olan Mochi'nin aşı takvimini istiyor ve araç bilgiyi vermiyor:
+
+![Başka üyenin hayvanına erişimin reddedilmesi](docs/images/mcp-yetki.png)

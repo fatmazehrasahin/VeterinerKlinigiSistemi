@@ -62,7 +62,7 @@ namespace VeterinerKlinigiSistemi.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> HayvanEkle(EvcilHayvan hayvan, IFormFile? fotografDosyasi)
+        public async Task<IActionResult> HayvanEkle([Bind("Ad,Tur,Irk,Cinsiyet,DogumTarihi,Kilo")] EvcilHayvan hayvan, IFormFile? fotografDosyasi)
         {
             var userId = _userManager.GetUserId(User);
             if (string.IsNullOrEmpty(userId)) return Challenge();

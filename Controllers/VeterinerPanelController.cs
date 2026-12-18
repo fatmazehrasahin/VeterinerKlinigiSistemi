@@ -149,12 +149,12 @@ namespace VeterinerKlinigiSistemi.Controllers
             bool asiHizmetiMi = randevu.Hizmet != null &&
                 randevu.Hizmet.Ad.Contains("Aşı", StringComparison.OrdinalIgnoreCase);
 
-            if (tamamlandiOlsunMu && asiHizmetiMi)
+            if (tamamlandiOlsunMu && asiHizmetiMi && randevu.Durum != RandevuDurumu.Tamamlandi)
             {
                 bool asiGirilmisMi = await _context.AsiKayitlari.AnyAsync(a =>
                     a.EvcilHayvanId == randevu.EvcilHayvanId &&
                     a.UygulayanVeterinerId == hekim.Id &&
-                    a.YapildigiTarih.Date == DateTime.Today);
+                    a.YapildigiTarih.Date >= randevu.RandevuTarihi.Date);
 
                 if (!asiGirilmisMi)
                 {
